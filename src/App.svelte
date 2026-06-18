@@ -12,7 +12,7 @@
     <img src={viteLogo} class="vite" alt="Vite logo" />
   </div>
   <div>
-    <h1>Welcome to Bindery by Platen</h1>
+    <h1>Bindery — migration in progress</h1>
     <p>Edit <code>src/App.svelte</code> and save to test <code>HMR</code></p>
   </div>
   <Counter />
