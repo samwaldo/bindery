@@ -10,6 +10,7 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "fake-indexeddb": "^6.2.5",
     "svelte": "^5.55.5",
     "vite": "^8.0.12"
   }

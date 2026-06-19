@@ -1,0 +1,196 @@
+// Stage 1 module harness — runs the data/API/engine/cost/keys logic directly
+// against the ported ES modules (no jsdom; these modules are DOM-free).
+import 'fake-indexeddb/auto';
+
+// --- shims (set before importing app modules) ---
+const store = new Map();
+globalThis.localStorage = {
+  getItem: k => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: k => store.delete(k),
+  clear: () => store.clear(),
+};
+if (!globalThis.crypto || !globalThis.crypto.randomUUID) {
+  globalThis.crypto = { randomUUID: () => 'uuid-' + Math.random().toString(16).slice(2) };
+}
+// controllable fetch
+let anthCalls = [];
+let anthReply = () => ({ content: [{ type: 'text', text: 'OUT' }], usage: { input_tokens: 10, output_tokens: 20 } });
+let ttsCalls = [];
+globalThis.fetch = (url, opts) => {
+  const u = String(url);
+  if (u.includes('api.anthropic.com')) {
+    anthCalls.push({ url: u, headers: opts.headers, body: JSON.parse(opts.body) });
+    const r = anthReply(anthCalls.length);
+    if (r.__status && r.__status !== 200) return Promise.resolve({ ok: false, status: r.__status, json: () => Promise.resolve(r.__body || {}) });
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(r) });
+  }
+  if (u.includes('audio/speech')) {
+    ttsCalls.push({ body: JSON.parse(opts.body), headers: opts.headers });
+    return Promise.resolve({ ok: true, status: 200, arrayBuffer: () => Promise.resolve(new Uint8Array([0xFF, 0xFB, 0x90, 0x44]).buffer) });
+  }
+  return Promise.reject(new Error('unexpected fetch ' + u));
+};
+
+// --- import modules after shims ---
+const db = await import('../src/lib/db.js');
+const keys = await import('../src/lib/keys.js');
+const api = await import('../src/lib/api.js');
+const cost = await import('../src/lib/cost.js');
+const engine = await import('../src/lib/engine.js');
+const C = await import('../src/lib/constants.js');
+
+const results = []; const check = (n, c) => results.push([n, !!c]);
+const getAll = s => new Promise(res => { const t = indexedDB.open('platen', 2); t.onsuccess = e => { const r = e.target.result.transaction(s, 'readonly').objectStore(s).getAll(); r.onsuccess = () => res(r.result); }; });
+
+// ============ DB ============
+await db.openDB();
+await db.seedExampleContentIfEmpty();
+const idb = indexedDB.open('platen', 2);
+const dbh = await new Promise(r => { idb.onsuccess = e => r(e.target.result); });
+const stores = [...dbh.objectStoreNames].sort();
+check('6 stores', stores.length === 6 && ['costLog','domains','lessons','messages','threads','topics'].every(s => stores.includes(s)));
+const li = [...dbh.transaction('lessons','readonly').objectStore('lessons').indexNames].sort();
+check('lessons indexes', ['archivedAt','createdAt','deletedAt','lastPlayedAt','position','status','topicId'].every(x => li.includes(x)));
+let lessons = await getAll('lessons'); let topics = await getAll('topics');
+check('seed: 1 topic', topics.length === 1 && topics[0].id === db.EXAMPLE_TOPIC_ID);
+check('seed: 5 lessons', lessons.length === 5);
+check('seed: all draft', lessons.every(l => l.status === 'draft'));
+check('seed: 3 topic positions 1,2,3', JSON.stringify(lessons.filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID).map(l=>l.position).sort())==='[1,2,3]');
+check('seed: 2 inbox (topicId null)', lessons.filter(l=>l.topicId==null).length===2);
+check('seed: text field, no sourceText', lessons.every(l=>typeof l.text==='string'&&l.sourceText===undefined));
+// factories
+const L = db.makeLesson({ title:'T', text:'x' });
+check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&typeof L.id==='string');
+const T = db.makeTopic({ name:'N' });
+check('makeTopic defaults', T.domainId===null&&T.summary===null&&typeof T.id==='string');
+// CRUD round-trips
+const lid = await db.dbAddItem(db.makeLesson({ title:'RT', text:'round' }));
+const got = await db.dbGetItem(lid);
+check('lesson add+get', got && got.title==='RT');
+got.title='RT2'; await db.dbUpdateItem(got);
+check('lesson update', (await db.dbGetItem(lid)).title==='RT2');
+await db.dbDeleteItem(lid);
+check('lesson delete', (await db.dbGetItem(lid))===null);
+const tid = await db.dbPutTopic(db.makeTopic({ name:'TopicRT' }));
+check('topic put+get', (await db.dbGetTopic(tid)).name==='TopicRT');
+await db.dbDeleteTopic(tid);
+check('topic delete', (await db.dbGetTopic(tid))===null);
+// example helpers
+check('hasExampleContent true', await db.hasExampleContent());
+await db.clearExampleContent();
+check('clearExampleContent removes example_*', (await getAll('lessons')).every(l=>!l.id.startsWith('example_')) && (await getAll('topics')).every(t=>!t.id.startsWith('example_')));
+// re-seed for engine tests
+await db.seedExampleContentIfEmpty();
+
+// ============ KEYS ============
+keys.setStoredOpenAIKey('sk-abc'); check('openai set+get', keys.getStoredOpenAIKey()==='sk-abc');
+keys.clearStoredOpenAIKey(); check('openai clear', keys.getStoredOpenAIKey()==='');
+keys.setStoredAnthropicKey('sk-ant-xyz'); check('anth set+get', keys.getStoredAnthropicKey()==='sk-ant-xyz');
+check('getAnthropicKey defaults to storage', keys.getAnthropicKey()==='sk-ant-xyz');
+keys.clearStoredAnthropicKey(); check('anth clear', keys.getAnthropicKey()==='');
+// provider override (live field || storage)
+let liveField = '';
+keys.setKeyProviders({ anthropic: () => liveField || keys.getStoredAnthropicKey() });
+liveField = 'sk-ant-typed';
+check('provider: live field wins', keys.getAnthropicKey()==='sk-ant-typed');
+liveField = '';
+keys.setStoredAnthropicKey('sk-ant-stored');
+check('provider: falls back to storage', keys.getAnthropicKey()==='sk-ant-stored');
+
+// ============ API ============
+check('splitIntoChunks short', JSON.stringify(api.splitIntoChunks('hello',100))==='["hello"]');
+const big = 'a. '.repeat(3000); // ~9000 chars
+const ch = api.splitIntoChunks(big, 4000);
+// verbatim splitter can emit up to maxLen+1 when a sentence break lands exactly at the limit
+check('splitIntoChunks long: multiple + bounded', ch.length>1 && ch.every(c=>c.length<=4001));
+check('splitForStreaming short', api.splitForStreaming('short text').length===1);
+const longText = 'Sentence number '+'x'.repeat(50)+'. '; const longDoc = longText.repeat(60);
+const sc = api.splitForStreaming(longDoc);
+check('splitForStreaming: small first chunk (<=700)', sc.length>1 && sc[0].length<=700);
+// callClaude
+anthCalls=[]; anthReply=()=>({content:[{type:'text',text:'Hello '},{type:'text',text:'world'},{type:'thinking',text:'IGN'}],usage:{input_tokens:11,output_tokens:22}});
+const r1 = await api.callClaude({ model:'claude-sonnet-4-6', system:'sys', messages:[{role:'user',content:'hi'}], maxTokens:123 });
+check('callClaude text concat (text blocks only)', r1.text==='Hello world');
+check('callClaude usage', r1.usage.input_tokens===11 && r1.usage.output_tokens===22);
+const h = anthCalls[0].headers;
+check('callClaude headers', h['x-api-key']==='sk-ant-stored' && h['anthropic-version']==='2023-06-01' && h['anthropic-dangerous-direct-browser-access']==='true' && h['content-type']==='application/json');
+check('callClaude max_tokens map', anthCalls[0].body.max_tokens===123);
+// no-key throw
+keys.clearStoredAnthropicKey(); keys.setKeyProviders({ anthropic: () => '' });
+let threw=false; try { await api.callClaude({model:'claude-sonnet-4-6',messages:[]}); } catch(e){ threw = (e.message==='NO_ANTHROPIC_KEY'); }
+check('callClaude throws NO_ANTHROPIC_KEY', threw);
+keys.setKeyProviders({ anthropic: () => keys.getStoredAnthropicKey() }); keys.setStoredAnthropicKey('sk-ant-stored');
+// retry on 429
+anthCalls=[]; let n=0; anthReply=()=>{ n++; return n===1 ? {__status:429,__body:{error:{message:'rate'}}} : {content:[{type:'text',text:'ok'}],usage:{input_tokens:1,output_tokens:1}}; };
+const r429 = await api.callClaude({ model:'claude-sonnet-4-6', messages:[{role:'user',content:'x'}] });
+check('callClaude retries on 429 then succeeds', r429.text==='ok' && anthCalls.length===2);
+// ttsGenerate
+ttsCalls=[]; const buf = await api.ttsGenerate({ apiKey:'sk-k', model:'gpt-4o-mini-tts', voice:'nova', input:'hi', speed:1.0, instructions:'calm' });
+check('ttsGenerate returns ArrayBuffer', buf instanceof ArrayBuffer);
+check('ttsGenerate body shape + instructions', ttsCalls[0].body.model==='gpt-4o-mini-tts'&&ttsCalls[0].body.voice==='nova'&&ttsCalls[0].body.response_format==='mp3'&&ttsCalls[0].body.instructions==='calm');
+check('ttsGenerate auth header', ttsCalls[0].headers['Authorization']==='Bearer sk-k');
+
+// ============ COST ============
+await cost.logCost({ operation:'lesson_text', model:'claude-sonnet-4-6', inputTokens:5, outputTokens:7, estimatedCost:0.001, topicId:'t1' });
+let cl = await getAll('costLog');
+const last = cl.find(e => e.topicId==='t1' && e.operation==='lesson_text' && e.inputTokens===5);
+check('logCost writes full rec', last && last.model==='claude-sonnet-4-6'&&last.outputTokens===7&&!!last.id&&!!last.timestamp);
+await cost.logTtsCost({ model:'tts-1-hd', chars:2000, lessonId:'l1' });
+cl = await getAll('costLog');
+const tcost = cl.find(e => e.operation==='lesson_audio' && e.charsGenerated===2000 && e.lessonId==='l1');
+check('logTtsCost: lesson_audio + correct cost', tcost && Math.abs(tcost.estimatedCost - (2000/1000*0.030))<1e-9);
+
+// ============ ENGINE ============
+// clean lesson
+anthReply=()=>({content:[{type:'text',text:'S'}],usage:{input_tokens:1,output_tokens:1}});
+const cClean = await engine.composeContext({ operation:'lesson', topicId:null, userPrompt:'epiphytes', contextMode:'universal' });
+check('engine clean: audio steer', /listened to as audio/.test(cClean.system));
+check('engine clean: no topic line', !/part of the topic/.test(cClean.system));
+check('engine clean: model sonnet', cClean.model==='claude-sonnet-4-6');
+// topic lesson w/ lazy summaries
+anthCalls=[]; anthReply=(k)=>({content:[{type:'text',text:'Summary '+k}],usage:{input_tokens:50,output_tokens:30}});
+lessons = await getAll('lessons');
+const exBefore = lessons.filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID);
+check('engine setup: 3 example lessons unsummarized', exBefore.length===3 && exBefore.every(l=>!l.generatedSummary));
+const cTopic = await engine.composeContext({ operation:'lesson', topicId:db.EXAMPLE_TOPIC_ID, userPrompt:'next', contextMode:'universal' });
+check('engine topic: topic line', /part of the topic "Getting Started with Platen"/.test(cTopic.system));
+check('engine topic: prior summaries included', /already heard these earlier lessons/.test(cTopic.system));
+check('engine topic: 3 Haiku summary calls', anthCalls.filter(c=>c.body.model===C.CLAUDE_MODELS.haiku).length===3);
+const exAfter = (await getAll('lessons')).filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID && l.generatedSummary);
+check('engine: prior summaries persisted', exAfter.length===3);
+// lesson_summary cost entries
+cl = await getAll('costLog');
+check('costLog lesson_summary x3 w/ haiku', cl.filter(e=>e.operation==='lesson_summary'&&e.model===C.CLAUDE_MODELS.haiku).length>=3);
+// generateLessonText sonnet vs opus
+anthReply=()=>({content:[{type:'text',text:'  a drafted lesson  '}],usage:{input_tokens:80,output_tokens:300}});
+const txt = await engine.generateLessonText({ prompt:'VC', topicId:null, useOpus:false });
+check('generateLessonText trims output', txt==='a drafted lesson');
+await engine.generateLessonText({ prompt:'VC', topicId:null, useOpus:true });
+cl = await getAll('costLog');
+const lt = cl.filter(e=>e.operation==='lesson_text');
+check('lesson_text sonnet+opus recorded', lt.some(e=>e.model===C.CLAUDE_MODELS.sonnet) && lt.some(e=>e.model===C.CLAUDE_MODELS.opus));
+// dormant summaries: seed domain/topic/thread/messages
+const did='d1';
+await db.dbPutInto('domains', { id:did, name:'Dom', purposeText:'p', summary:null, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+await db.dbPutTopic(db.makeTopic({ id:'td', name:'TopicInDom', domainId:did }));
+await db.dbPutInto('threads', { id:'th1', name:'Th', attachedTo:{type:'topic',id:'td'}, summary:null, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+await db.dbPutInto('messages', { id:'m1', threadId:'th1', role:'user', content:'hello', createdAt:new Date().toISOString() });
+await db.dbPutInto('messages', { id:'m2', threadId:'th1', role:'assistant', content:'hi', createdAt:new Date(Date.now()+1000).toISOString() });
+anthReply=()=>({content:[{type:'text',text:'a summary'}],usage:{input_tokens:40,output_tokens:20}});
+const ts = await engine.generateThreadSummary('th1');
+const tps = await engine.generateTopicSummary('td');
+const ds = await engine.generateDomainSummary(did);
+check('dormant: thread/topic/domain return summary', ts==='a summary'&&tps==='a summary'&&ds==='a summary');
+check('dormant: thread summary stored', (await db.dbGetOne('threads','th1')).summary==='a summary');
+check('dormant: topic summary stored', (await db.dbGetTopic('td')).summary==='a summary');
+check('dormant: domain summary stored', (await db.dbGetOne('domains',did)).summary==='a summary');
+cl = await getAll('costLog');
+check('dormant model routing: thread/topic=Haiku, domain=Sonnet',
+  cl.some(e=>e.operation==='summary_thread'&&e.model===C.CLAUDE_MODELS.haiku) &&
+  cl.some(e=>e.operation==='summary_topic'&&e.model===C.CLAUDE_MODELS.haiku) &&
+  cl.some(e=>e.operation==='summary_domain'&&e.model===C.CLAUDE_MODELS.sonnet));
+
+let pass=0; for(const [n,c] of results){ console.log((c?'PASS':'FAIL')+' — '+n); if(c)pass++; }
+console.log(`\n${pass}/${results.length} checks passed`);
+if(pass!==results.length) process.exit(1);
