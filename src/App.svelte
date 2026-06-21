@@ -1,89 +1,34 @@
 <script>
-  import svelteLogo from './assets/svelte.svg'
-  import viteLogo from './assets/vite.svg'
-  import heroImg from './assets/hero.png'
-  import Counter from './lib/Counter.svelte'
+  import { route, gen, go } from './lib/stores/app.svelte.js';
+  import Nav from './lib/components/Nav.svelte';
+  import Studio from './lib/components/Studio.svelte';
+  import Library from './lib/components/Library.svelte';
+  import Voices from './lib/components/Voices.svelte';
+  import Settings from './lib/components/Settings.svelte';
+  import Player from './lib/components/Player.svelte';
+  import Modal from './lib/components/Modal.svelte';
+  import Toasts from './lib/components/Toasts.svelte';
 </script>
 
-<section id="center">
-  <div class="hero">
-    <img src={heroImg} class="base" width="170" height="179" alt="" />
-    <img src={svelteLogo} class="framework" alt="Svelte logo" />
-    <img src={viteLogo} class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Bindery — migration in progress</h1>
-    <p>Edit <code>src/App.svelte</code> and save to test <code>HMR</code></p>
-  </div>
-  <Counter />
-</section>
+<header>
+  <div class="dot" id="statusDot" class:recording={gen.active}></div>
+  <h1>Platen</h1>
+  <span class="tag">text → mp3</span>
+  <span class="header-gen-status" class:shown={gen.headerShown} id="headerGenStatus" title="Tap to jump to Studio" onclick={() => go('#studio')}>{gen.label}</span>
+  <span class="badge">TP-13.1</span>
+</header>
 
-<div class="ticks"></div>
+<Nav />
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#documentation-icon"></use>
-    </svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank" rel="noreferrer">
-          <img class="logo" src={viteLogo} alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://svelte.dev/" target="_blank" rel="noreferrer">
-          <img class="button-icon" src={svelteLogo} alt="" />
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#social-icon"></use>
-    </svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li>
-        <a href="https://github.com/vitejs/vite" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#github-icon"></use>
-          </svg>
-          GitHub
-        </a>
-      </li>
-      <li>
-        <a href="https://chat.vite.dev/" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#discord-icon"></use>
-          </svg>
-          Discord
-        </a>
-      </li>
-      <li>
-        <a href="https://x.com/vite_js" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#x-icon"></use>
-          </svg>
-          X.com
-        </a>
-      </li>
-      <li>
-        <a href="https://bsky.app/profile/vite.dev" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#bluesky-icon"></use>
-          </svg>
-          Bluesky
-        </a>
-      </li>
-    </ul>
-  </div>
-</section>
+<main>
+  <div class="tab-content" class:active={route.tab === 'studio'} id="tab-studio"><Studio /></div>
+  <div class="tab-content" class:active={route.tab === 'library'} id="tab-library"><Library /></div>
+  <div class="tab-content" class:active={route.tab === 'voices'} id="tab-voices"><Voices /></div>
+  <div class="tab-content" class:active={route.tab === 'settings'} id="tab-settings"><Settings /></div>
 
-<div class="ticks"></div>
-<section id="spacer"></section>
+  <div class="footer-stamp">— Platen Magnetics · Test Press 13.1 —</div>
+</main>
+
+<Player />
+<Toasts />
+<Modal />
