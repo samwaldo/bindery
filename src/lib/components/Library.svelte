@@ -397,36 +397,36 @@
 <div class="library-list" id="libraryList">
   {#if route.topicId}
     {#if !currentTopic}
-      <div class="lib-empty"><div class="big">Topic not found</div><div>It may have been deleted. <a onclick={backToLibrary}>Back to Library →</a></div></div>
+      <div class="lib-empty"><div class="big">Topic not found</div><div>It may have been deleted. <button type="button" class="text-link" onclick={backToLibrary}>Back to Library →</button></div></div>
     {:else if lessonList.length === 0}
-      <div class="topics-empty"><div class="big">No lessons in this topic yet</div><div class="cta" onclick={() => addLessonToTopic(currentTopic.id)}>+ Add lesson</div></div>
+      <div class="topics-empty"><div class="big">No lessons in this topic yet</div><button type="button" class="cta" onclick={() => addLessonToTopic(currentTopic.id)}>+ Add lesson</button></div>
     {:else}
       {#each lessonList as item (item.id)}
         {@render libRow(item, posLabel(item))}
       {/each}
-      <div class="lesson-add-card" onclick={() => addLessonToTopic(currentTopic.id)}>+ Add lesson</div>
+      <button type="button" class="lesson-add-card" onclick={() => addLessonToTopic(currentTopic.id)}>+ Add lesson</button>
     {/if}
   {:else if segment === 'topics'}
     {#if visibleTopics.length === 0}
-      <div class="topics-empty"><div class="big">No topics yet</div><div class="cta" onclick={openNewTopicModal}>+ New topic</div></div>
+      <div class="topics-empty"><div class="big">No topics yet</div><button type="button" class="cta" onclick={openNewTopicModal}>+ New topic</button></div>
     {:else}
       {#each topicCards as t (t.id)}
         {@const st = topicStats(t)}
-        <div class="topic-card" onclick={() => go(`#library/topic/${encodeURIComponent(t.id)}`)}>
+        <button type="button" class="topic-card" onclick={() => go(`#library/topic/${encodeURIComponent(t.id)}`)}>
           <div class="topic-card-name">{t.name}</div>
           <div class="topic-card-meta">
             <span>{st.total} lesson{st.total !== 1 ? 's' : ''}</span>
             <span class="sep">·</span>
             <span>{st.played}/{st.total} played</span>
           </div>
-        </div>
+        </button>
       {/each}
-      <div class="topic-card-add" onclick={openNewTopicModal}>+ New topic</div>
+      <button type="button" class="topic-card-add" onclick={openNewTopicModal}>+ New topic</button>
     {/if}
   {:else if baseCount === 0}
     <div class="lib-empty">
       <div class="big">Nothing in your {segment === 'inbox' ? 'Inbox' : 'library'} yet</div>
-      <div>Make your first one in <a onclick={() => go('#studio')}>Studio →</a></div>
+      <div>Make your first one in <button type="button" class="text-link" onclick={() => go('#studio')}>Studio →</button></div>
     </div>
   {:else if lessonList.length === 0}
     <div class="lib-empty"><div class="big">No matches</div><div>Try a different search or clear the filter.</div></div>
@@ -449,7 +449,7 @@
         <button class="lib-row-render" title="Generate audio" onclick={(e) => { e.stopPropagation(); openDraftPanel(item); }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.4 7.6L22 10l-7.6 2.4L12 20l-2.4-7.6L2 10l7.6-2.4L12 0z"/></svg>
         </button>
-        <div class="lib-row-body" onclick={() => openDraftPanel(item)}>
+        <div class="lib-row-body" role="button" tabindex="0" onclick={() => openDraftPanel(item)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDraftPanel(item); } }}>
           {#if editingTitleId === item.id}
             <div class="lib-row-title"><input class="lib-row-title-edit" type="text" bind:value={editTitleValue} onclick={(e) => e.stopPropagation()} use:focusSelect onblur={() => saveEditTitle(item)} onkeydown={(e) => titleKey(e, item)} /></div>
           {:else}
@@ -501,7 +501,7 @@
         <button class="lib-row-play" class:playing={isCurrentlyPlaying} onclick={(e) => { e.stopPropagation(); playItem(item); }}>
           {#if isCurrentlyPlaying}<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h4v12H6zm8 0h4v12h-4z"/></svg>{:else}<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="margin-left:1px"><path d="M8 5v14l11-7z"/></svg>{/if}
         </button>
-        <div class="lib-row-body" onclick={() => toggleExpand(item.id)}>
+        <div class="lib-row-body" role="button" tabindex="0" onclick={() => toggleExpand(item.id)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpand(item.id); } }}>
           {#if editingTitleId === item.id}
             <div class="lib-row-title"><input class="lib-row-title-edit" type="text" bind:value={editTitleValue} onclick={(e) => e.stopPropagation()} use:focusSelect onblur={() => saveEditTitle(item)} onkeydown={(e) => titleKey(e, item)} /></div>
           {:else}
@@ -582,7 +582,7 @@
 {/snippet}
 
 <!-- NEW TOPIC MODAL -->
-<div class="modal-backdrop" class:hidden={!topicModalOpen} id="topicModalBackdrop" onclick={(e) => { if (e.target.id === 'topicModalBackdrop') closeTopicModal(); }}>
+<div class="modal-backdrop" class:hidden={!topicModalOpen} id="topicModalBackdrop" role="presentation" onclick={(e) => { if (e.target.id === 'topicModalBackdrop') closeTopicModal(); }}>
   <div class="modal">
     <div class="modal-title">New topic</div>
     <div class="modal-body" style="padding-bottom:4px;">
@@ -598,7 +598,7 @@
 </div>
 
 <!-- MOVE PICKER -->
-<div class="modal-backdrop" class:hidden={!movePickerLesson} id="movePickerBackdrop" onclick={(e) => { if (e.target.id === 'movePickerBackdrop') closeMovePicker(); }}>
+<div class="modal-backdrop" class:hidden={!movePickerLesson} id="movePickerBackdrop" role="presentation" onclick={(e) => { if (e.target.id === 'movePickerBackdrop') closeMovePicker(); }}>
   <div class="modal" style="max-width:420px;">
     <div class="modal-title">Move to…</div>
     <div class="move-picker-list" id="movePickerList">

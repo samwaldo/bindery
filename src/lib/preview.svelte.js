@@ -28,7 +28,7 @@ export async function playPreview({ key, voiceId, model, speed, instructions, te
   if (!apiKey) { onError && onError('Set your OpenAI API key in Settings to preview voices.'); return; }
   const t = text || getPreviewText();
   const instr = (instructions || '').trim();
-  const cacheKey = `${model}:${voiceId}:${speed}:${instr}:${t.length}`;
+  const cacheKey = JSON.stringify([model, voiceId, speed, instr, t]);
   let url = cache.get(cacheKey);
   if (!url) {
     preview.loadingKey = key;

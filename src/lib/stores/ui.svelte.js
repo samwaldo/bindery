@@ -2,11 +2,11 @@
 // single-file showToast()/showModal() behavior.
 
 let _seq = 0;
-export const toasts = $state([]); // { id, html, action, fading }
+export const toasts = $state([]); // { id, message, action, fading }
 
 export function showToast(message, opts = {}) {
   const id = ++_seq;
-  toasts.push({ id, html: message, action: opts.action || null, fading: false });
+  toasts.push({ id, message: String(message), action: opts.action || null, fading: false });
   setTimeout(() => {
     const i = toasts.findIndex(t => t.id === id);
     if (i >= 0) toasts[i].fading = true;

@@ -11,7 +11,7 @@
   }
   textarea { font-family: 'Lora', serif; font-size: 14px; line-height: 1.7; padding: 14px; resize: vertical; }
   textarea::placeholder, input::placeholder { color: #5a5550; font-style: italic; }
-  label.cap { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: #8a8078; }
+  .cap { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: #8a8078; }
 
   /* Header */
   header {
@@ -65,7 +65,13 @@
   .field { display: flex; flex-direction: column; gap: 8px; }
   .field-head { display: flex; justify-content: space-between; align-items: center; }
   .hint { font-size: 11px; color: #807870; line-height: 1.5; }
+  .hint strong { color: #d4ccbc; font-weight: 500; }
   .meta { font-size: 11px; color: #807870; }
+  .text-link {
+    background: none; border: none; padding: 0;
+    color: #d97706; border-bottom: 1px solid #d97706;
+    cursor: pointer; font: inherit; text-decoration: none;
+  }
 
   /* === STUDIO === */
   .studio-header {
@@ -98,7 +104,7 @@
     display: none;
   }
   .key-banner.shown { display: block; }
-  .key-banner a { color: #d97706; border-bottom: 1px solid #d97706; text-decoration: none; cursor: pointer; }
+  .key-banner .text-link { color: #d97706; }
 
   /* Title field */
   .title-row { display: flex; gap: 8px; align-items: stretch; }
@@ -403,6 +409,7 @@
     background: #0f0e0c; border: 1px solid #252320; border-radius: 8px;
     padding: 14px 16px; cursor: pointer; transition: all 0.15s;
     display: flex; flex-direction: column; gap: 5px;
+    width: 100%; text-align: left;
   }
   .topic-card:hover { border-color: #3a2f1a; background: #110f0a; }
   .topic-card-name {
@@ -418,6 +425,7 @@
     padding: 14px 16px; cursor: pointer; transition: all 0.15s;
     color: #8a8378; text-align: center;
     font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.04em;
+    width: 100%;
   }
   .topic-card-add:hover, .lesson-add-card:hover { border-color: #d97706; color: #d97706; }
   .topics-empty {
@@ -610,7 +618,7 @@
     font-size: 13px; line-height: 1.7;
   }
   .lib-empty .big { font-family: 'Lora', serif; font-size: 18px; color: #d4ccbc; margin-bottom: 8px; }
-  .lib-empty a { color: #d97706; cursor: pointer; text-decoration: none; border-bottom: 1px solid #d97706; }
+  .lib-empty .text-link { color: #d97706; }
 
   /* === SETTINGS === */
   .settings-section {
@@ -696,7 +704,7 @@
   .up-skip-btn:hover { color: #d4ccbc; }
   .up-skip-btn:active { color: #d97706; }
   .up-skip-btn svg { width: 22px; height: 22px; }
-  .up-info { flex: 1; min-width: 0; }
+  .up-info { flex: 1; min-width: 0; background: none; border: none; padding: 0; text-align: left; }
   .up-title {
     font-family: 'Lora', serif; font-size: 13px; font-weight: 600;
     color: #d4ccbc; line-height: 1.2;
@@ -793,7 +801,11 @@
     animation: toast-in 0.3s ease forwards;
     display: flex; align-items: center; gap: 12px;
   }
-  .toast a { color: #d97706; cursor: pointer; text-decoration: none; border-bottom: 1px solid #d97706; }
+  .toast-action {
+    background: none; border: none; padding: 0;
+    color: #d97706; cursor: pointer; text-decoration: none;
+    border-bottom: 1px solid #d97706; font: inherit;
+  }
   .toast.fading { animation: toast-out 0.3s ease forwards; }
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(-12px); }
@@ -1120,7 +1132,7 @@
     font-size: 11px; color: #807870; text-align: center;
     line-height: 1.5;
   }
-  .pinned-empty a { color: #d97706; text-decoration: none; border-bottom: 1px solid #d97706; cursor: pointer; }
+  .pinned-empty .text-link { color: #d97706; }
   .voice-manage-link {
     background: none; border: none; cursor: pointer;
     color: #6a6358; font-size: 10px;

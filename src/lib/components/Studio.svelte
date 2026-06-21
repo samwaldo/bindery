@@ -1,7 +1,7 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
   import { gen } from '../stores/app.svelte.js';
-  import { studio } from '../stores/studio.svelte.js';
+  import { studio, autoTitleSetting } from '../stores/studio.svelte.js';
   import { keyState } from '../stores/keys.svelte.js';
   import { voiceProfiles, pinnedVoices } from '../stores/profiles.svelte.js';
   import { VOICES, MODELS, CHARS_PER_MINUTE } from '../constants.js';
@@ -26,15 +26,18 @@
   import { generateLessonText } from '../engine.js';
   import { invalidatePreviewCache } from '../preview.svelte.js';
 
-  const AUTO_TITLE_KEY = 'platen_auto_title_default';
-  function getAutoTitleDefault() { return localStorage.getItem(AUTO_TITLE_KEY) === 'true'; }
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
 
   // --- title / filename ---
-  let autoTitle = $state(getAutoTitleDefault());
+  let autoTitle = $state(autoTitleSetting.defaultOn);
+  let autoTitleUserOverride = $state(false);
   let togglePlaten = $state(false);
   let toggleDate = $state(false);
   let genTitleWorking = $state(false);
+
+  $effect(() => {
+    if (!autoTitleUserOverride && !studio.title.trim()) autoTitle = autoTitleSetting.defaultOn;
+  });
 
   function buildFilename(title, dateOverride) {
     const cleanTitle = sanitizeForFilesystem(title) || 'untitled';
@@ -48,9 +51,13 @@
 
   function onTitleInput() {
     // typing a title turns off auto-title-on-generate (matches source)
-    if (studio.title.trim().length > 0 && autoTitle) autoTitle = false;
+    if (studio.title.trim().length > 0 && autoTitle) {
+      autoTitle = false;
+      autoTitleUserOverride = true;
+    }
   }
   function onAutoTitleChange() {
+    autoTitleUserOverride = true;
     if (studio.title.trim().length > 0 && autoTitle) autoTitle = false;
   }
 
@@ -104,6 +111,8 @@
   let pinnedProfiles = $derived(voiceProfiles.filter(p => p.pinned));
   let pinnedBuiltins = $derived(VOICES.filter(v => pinnedVoices.includes(v.id)));
   let stripEmpty = $derived(pinnedProfiles.length === 0 && pinnedBuiltins.length === 0);
+  let activeVoice = $derived(VOICES.find(v => v.id === studio.voice));
+  let activeVoiceMeta = $derived(`${activeVoice?.label || studio.voice || 'Nova'} · ${modelShort(studio.model)} · ${studio.speed.toFixed(2)}×${studio.activeProfileId ? ' · profile' : ''}`);
 
   function persistSettings() {
     localStorage.setItem('platen_last_voice', studio.voice);
@@ -226,7 +235,8 @@
     studio.title = '';
     studio.text = '';
     studio.instructions = localStorage.getItem('platen_default_instructions') || '';
-    autoTitle = getAutoTitleDefault();
+    autoTitleUserOverride = false;
+    autoTitle = autoTitleSetting.defaultOn;
     hideError();
   }
   async function newSession() {
@@ -411,7 +421,7 @@
   </div>
 
   <div class="key-banner" class:shown={!keyState.openaiStored} id="keyBanner">
-    No OpenAI API key set. <a id="keyBannerLink" onclick={() => go('#settings')}>Add one in Settings</a>.
+    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={() => go('#settings')}>Add one in Settings</button>.
   </div>
 
   <!-- Title -->
@@ -440,7 +450,7 @@
   <!-- Text -->
   <div class="field">
     <div class="field-head">
-      <label class="cap">Text</label>
+      <label class="cap" for="text">Text</label>
       <div style="display:flex;align-items:center;gap:12px;">
         <span class="meta" id="charMeta">{charMeta}</span>
         <button class="draft-ai-link" id="draftAiBtn" type="button" onclick={toggleDraftAi}>✨ Draft with AI</button>
@@ -459,7 +469,7 @@
       </div>
       <div class="draft-ai-context" id="draftAiContext">{draftAiContext}</div>
       {#if draftAiKeyErr}
-        <div class="draft-ai-err" style="display:block;">No Anthropic API key set. <a style="color:#d97706;cursor:pointer;" onclick={() => go('#settings')}>Add one in Settings</a>.</div>
+        <div class="draft-ai-err" style="display:block;">No Anthropic API key set. <button type="button" class="text-link" onclick={() => go('#settings')}>Add one in Settings</button>.</div>
       {:else if draftAiErr}
         <div class="draft-ai-err" style="display:block;">{draftAiErr}</div>
       {/if}
@@ -476,12 +486,12 @@
   <!-- Voice -->
   <div class="field">
     <div class="field-head">
-      <label class="cap">Voice</label>
+      <div class="cap">Voice</div>
       <button class="voice-manage-link" id="voiceManageLink" onclick={() => go('#voices')}>Manage voices →</button>
     </div>
     <div class="pinned-strip" id="pinnedStrip">
       {#if stripEmpty}
-        <div class="pinned-empty">No voices pinned to Studio. <a onclick={() => go('#voices')}>Pin some in the Voices tab</a>.</div>
+        <div class="pinned-empty">No voices pinned to Studio. <button type="button" class="text-link" onclick={() => go('#voices')}>Pin some in the Voices tab</button>.</div>
       {:else}
         {#each pinnedProfiles as profile (profile.id)}
           <button class="pinned-chip profile" class:active={profile.id === studio.activeProfileId} title={profile.isDefault ? 'Default profile' : 'Voice profile'} onclick={() => applyProfile(profile)}>
@@ -493,12 +503,13 @@
         {/each}
       {/if}
     </div>
+    <div class="hint">Active voice: <strong>{activeVoiceMeta}</strong>. Fresh sessions default to Nova unless a last-used voice or profile is stored.</div>
   </div>
 
   <!-- Model + Speed -->
   <div class="row2">
     <div class="field">
-      <label class="cap">Model</label>
+      <div class="cap">Model</div>
       <div class="model-stack" id="modelStack">
         {#each MODELS as m (m.id)}
           <button class="model-btn" class:selected={studio.model === m.id} onclick={() => selectModel(m)}>
@@ -509,7 +520,7 @@
     </div>
     <div class="field speed-wrap">
       <div class="field-head">
-        <label class="cap">Speed</label>
+        <label class="cap" for="speed">Speed</label>
         <span class="meta" id="speedVal">{studio.speed.toFixed(2)}×</span>
       </div>
       <input type="range" id="speed" min="0" max="1" step="0.001" value={speedPos} oninput={onSpeedInput} />
@@ -527,7 +538,7 @@
       <label class="cap" for="instructions">Voice instructions <span style="color:#6a6358;font-size:9px;letter-spacing:normal;text-transform:none;">(optional)</span></label>
     </div>
     <input type="text" id="instructions" placeholder="e.g. read in a calm, thoughtful tone, like a podcast host" bind:value={studio.instructions} oninput={onInstructionsInput} />
-    <span class="hint">Only available with gpt-4o-mini-tts. Steers tone, pacing, emotion.</span>
+    <span class="hint">Only available with gpt-4o-mini-tts. Experimental: the model may respond subtly or ignore strong tone directions.</span>
   </div>
 
   <div class="err" class:shown={!!errMsg} id="errBox">

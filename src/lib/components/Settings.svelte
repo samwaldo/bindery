@@ -1,4 +1,5 @@
 <script>
+  import JSZip from 'jszip';
   import {
     getStoredOpenAIKey, setStoredOpenAIKey, clearStoredOpenAIKey,
     getStoredAnthropicKey, setStoredAnthropicKey, clearStoredAnthropicKey,
@@ -13,8 +14,7 @@
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { player } from '../stores/player.svelte.js';
   import { route, go } from '../stores/app.svelte.js';
-
-  const AUTO_TITLE_KEY = 'platen_auto_title_default';
+  import { autoTitleSetting, setAutoTitleDefault } from '../stores/studio.svelte.js';
 
   // --- OpenAI key (bound to live field; storage synced per TP-13.1 coherence) ---
   let openaiSaved = $state(!!getStoredOpenAIKey());
@@ -83,8 +83,7 @@
   let defaultInstructions = $state(localStorage.getItem('platen_default_instructions') || '');
   $effect(() => { localStorage.setItem('platen_default_instructions', defaultInstructions); });
 
-  let autoTitleDefault = $state(localStorage.getItem(AUTO_TITLE_KEY) === 'true');
-  function onAutoTitleChange() { localStorage.setItem(AUTO_TITLE_KEY, String(autoTitleDefault)); }
+  function onAutoTitleChange() { setAutoTitleDefault(autoTitleSetting.defaultOn); }
 
   let fsSourceDefault = $state(localStorage.getItem('platen_fs_source_default') || 'expanded');
   function onFsSourceChange() { localStorage.setItem('platen_fs_source_default', fsSourceDefault); }
@@ -108,12 +107,23 @@
   // refresh when the Settings tab becomes active (mirrors switchTab → refresh*)
   $effect(() => { if (route.tab === 'settings') { refreshStorageInfo(); refreshExampleBtnState(); } });
 
+  function buildExportAudioName(item) {
+    const clean = (item.title || 'untitled')
+      .replace(/[\/\\:*?"<>|]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\s+/g, '-')
+      .toLowerCase()
+      .slice(0, 64) || 'untitled';
+    const shortId = String(item.id || uuid()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'audio';
+    return `${clean}-${shortId}.mp3`;
+  }
+
   async function exportLib() {
     const items = await dbGetAllItems();
     if (items.length === 0) { showToast('Library is empty'); return; }
     exporting = true;
     try {
-      const JSZip = window.JSZip;
       const zip = new JSZip();
       const manifest = items.map(item => ({
         id: item.id, title: item.title, text: item.text, status: item.status,
@@ -123,13 +133,13 @@
         createdAt: item.createdAt, lastPlayedAt: item.lastPlayedAt,
         audioRenderedAt: item.audioRenderedAt, audioIsStale: item.audioIsStale,
         starred: item.starred,
-        audioFile: item.audioBlob ? `audio/${item.id}.mp3` : null,
+        audioFile: item.audioBlob ? `audio/${buildExportAudioName(item)}` : null,
       }));
       zip.file('manifest.json', JSON.stringify({
         platen_version: 'TP-12', exported_at: new Date().toISOString(), items: manifest,
       }, null, 2));
       const audioFolder = zip.folder('audio');
-      items.forEach(item => { if (item.audioBlob) audioFolder.file(`${item.id}.mp3`, item.audioBlob); });
+      items.forEach(item => { if (item.audioBlob) audioFolder.file(buildExportAudioName(item), item.audioBlob); });
       const content = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(content);
@@ -147,7 +157,6 @@
     const file = e.target.files[0];
     if (!file) return;
     try {
-      const JSZip = window.JSZip;
       const zip = await JSZip.loadAsync(file);
       const manifestFile = zip.file('manifest.json');
       if (!manifestFile) throw new Error('Not a valid Platen export (no manifest.json)');
@@ -284,7 +293,7 @@
   <div class="settings-section-title">Title Generation</div>
   <div class="settings-row">
     <label class="settings-toggle-row">
-      <input type="checkbox" id="autoTitleDefaultToggle" bind:checked={autoTitleDefault} onchange={onAutoTitleChange} />
+      <input type="checkbox" id="autoTitleDefaultToggle" bind:checked={autoTitleSetting.defaultOn} onchange={onAutoTitleChange} />
       <span>Auto-generate titles when clicking Generate</span>
     </label>
     <span class="hint">When ON, Studio will create a title for you (using AI) before generating audio. Costs ~$0.0001 per title. Per-session override available in Studio.</span>
