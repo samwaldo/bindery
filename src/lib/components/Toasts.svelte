@@ -5,9 +5,9 @@
 <div class="toast-container" id="toastContainer">
   {#each toasts as t (t.id)}
     <div class="toast" class:fading={t.fading}>
-      {@html t.html}
+      {t.message}
       {#if t.action}
-        <a onclick={t.action.onClick}>{t.action.label}</a>
+        <button type="button" class="toast-action" onclick={t.action.onClick}>{t.action.label}</button>
       {/if}
     </div>
   {/each}

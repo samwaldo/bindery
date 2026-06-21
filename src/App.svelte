@@ -14,7 +14,7 @@
   <div class="dot" id="statusDot" class:recording={gen.active}></div>
   <h1>Platen</h1>
   <span class="tag">text → mp3</span>
-  <span class="header-gen-status" class:shown={gen.headerShown} id="headerGenStatus" title="Tap to jump to Studio" onclick={() => go('#studio')}>{gen.label}</span>
+  <button type="button" class="header-gen-status" class:shown={gen.headerShown} id="headerGenStatus" title="Tap to jump to Studio" onclick={() => go('#studio')}>{gen.label}</button>
   <span class="badge">TP-13.1</span>
 </header>
 

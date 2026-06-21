@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tests/stage1.test.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "fake-indexeddb": "^6.2.5",
     "svelte": "^5.55.5",
     "vite": "^8.0.12"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
   }
 }
