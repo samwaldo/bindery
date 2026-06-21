@@ -225,7 +225,7 @@
 </div>
 
 <!-- PROFILE EDITOR MODAL -->
-<div class="modal-backdrop" class:hidden={!modalOpen} id="profileModalBackdrop" onclick={(e) => { if (e.target.id === 'profileModalBackdrop') closeProfileModal(); }}>
+<div class="modal-backdrop" class:hidden={!modalOpen} id="profileModalBackdrop" role="presentation" onclick={(e) => { if (e.target.id === 'profileModalBackdrop') closeProfileModal(); }}>
   <div class="modal" style="max-width: 480px;">
     <div class="modal-title" id="profileModalTitle">{modalTitle}</div>
     <div class="profile-form">
@@ -234,13 +234,13 @@
         <input type="text" id="profileName" placeholder="e.g. Calm narrator, Energetic explainer" bind:this={nameInput} bind:value={nameVal} />
       </div>
       <div class="field">
-        <label class="cap">Base voice</label>
+        <label class="cap" for="profileVoice">Base voice</label>
         <select id="profileVoice" bind:value={voiceVal} onchange={onSettingChange}>
           {#each compatVoices as v (v.id)}<option value={v.id}>{v.label} — {v.desc}</option>{/each}
         </select>
       </div>
       <div class="field">
-        <label class="cap">Model</label>
+        <label class="cap" for="profileModelSelect">Model</label>
         <select id="profileModelSelect" bind:value={modelVal} onchange={onModelChange}>
           <option value="gpt-4o-mini-tts">GPT-4o mini · Steerable</option>
           <option value="tts-1">Standard · Fastest</option>

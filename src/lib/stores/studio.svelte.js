@@ -1,3 +1,14 @@
+const AUTO_TITLE_KEY = 'platen_auto_title_default';
+
+export const autoTitleSetting = $state({
+  defaultOn: localStorage.getItem(AUTO_TITLE_KEY) === 'true',
+});
+
+export function setAutoTitleDefault(value) {
+  autoTitleSetting.defaultOn = !!value;
+  localStorage.setItem(AUTO_TITLE_KEY, String(autoTitleSetting.defaultOn));
+}
+
 // Studio screen state, shared so Library ("Send to Studio", "+ Add lesson")
 // can populate it before navigating. Studio.svelte binds to this.
 // Verbatim localStorage keys. instructions seeds from last-used then default.

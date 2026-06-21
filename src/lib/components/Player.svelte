@@ -20,6 +20,22 @@
   });
   let rateLabel = $derived(player.rate.toFixed(2) + '×');
   let rateActive = $derived(Math.abs(player.rate - 1.0) > 0.01);
+  let scrubbing = $state(false);
+  let scrubValue = $state(0);
+
+  $effect(() => {
+    if (!scrubbing) scrubValue = player.curTime;
+  });
+
+  function previewScrub(e) {
+    scrubbing = true;
+    scrubValue = parseFloat(e.target.value) || 0;
+  }
+  function commitScrub(e) {
+    scrubValue = parseFloat(e.target.value) || 0;
+    seek(scrubValue);
+    scrubbing = false;
+  }
 
   onMount(() => {
     registerAudio(audioEl);
@@ -54,12 +70,12 @@
         <text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text>
       </svg>
     </button>
-    <div class="up-info" id="upInfoArea" title="Tap to expand" onclick={() => player.current && openFullscreen()}>
+    <button type="button" class="up-info" id="upInfoArea" title="Tap to expand" onclick={() => player.current && openFullscreen()}>
       <div class="up-title" id="upTitle">{player.current ? (player.current.title || 'Untitled') : (player.streamTitle || '—')}</div>
       <div class="up-meta" id="upMeta">{upMeta}</div>
-    </div>
+    </button>
     <div class="up-scrubber-wrap">
-      <input type="range" id="upScrubber" class="up-scrubber" min="0" max={player.duration} step="0.1" value={player.curTime} oninput={(e) => seek(parseFloat(e.target.value))} />
+      <input type="range" id="upScrubber" class="up-scrubber" min="0" max={player.duration} step="0.1" value={scrubbing ? scrubValue : player.curTime} oninput={previewScrub} onchange={commitScrub} onpointerup={commitScrub} onpointercancel={() => scrubbing = false} />
       <span class="up-time"><span id="upCurTime">{formatTime(player.curTime)}</span> / <span id="upTotalTime">{formatTime(player.duration)}</span></span>
     </div>
     <div class="up-speed-wrap">
@@ -99,7 +115,7 @@
 
   <div class="fs-controls">
     <div class="fs-scrubber-wrap">
-      <input type="range" id="fsScrubber" class="fs-scrubber" min="0" max={player.duration} step="0.1" value={player.curTime} oninput={(e) => seek(parseFloat(e.target.value))} />
+      <input type="range" id="fsScrubber" class="fs-scrubber" min="0" max={player.duration} step="0.1" value={scrubbing ? scrubValue : player.curTime} oninput={previewScrub} onchange={commitScrub} onpointerup={commitScrub} onpointercancel={() => scrubbing = false} />
       <div class="fs-time">
         <span id="fsCurTime">{formatTime(player.curTime)}</span>
         <span id="fsTotalTime">{formatTime(player.duration)}</span>
