@@ -1,6 +1,6 @@
 # Bindery
 
-Bindery is the Svelte + Vite foundation for Platen, a local-first tool for turning text into listenable lessons. The current visible app still carries the Platen TP-13.1 brand while the repo prepares for the Bindery learning-engine UI.
+Bindery is the Svelte + Vite foundation for Platen, a local-first tool for turning text into listenable lessons. The current visible app carries the Platen TP-13.2 marker while the repo prepares for the Bindery learning-engine UI.
 
 ## What It Does
 

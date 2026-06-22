@@ -11,6 +11,7 @@ Merged to production `main` in pull request #2.
 ## User-Facing Changes
 
 - Studio auto-title default now stays in sync with Settings for new or untouched sessions.
+- Visible app marker is now TP-13.2 / Test Press 13.2 for quick deploy confirmation.
 - Studio shows the active voice and clarifies the fresh-session default is Nova.
 - Voice instructions are labeled as experimental because model response can be subtle.
 - Player scrubbers seek on release rather than continuously while dragging.
