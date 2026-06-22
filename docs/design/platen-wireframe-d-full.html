@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platen — full wireframe (TP-15/16)</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0b09; --bg2: #0a0908; --panel: #110f0a;
+    --amber: #d97706; --amber-dim: #b45309;
+    --ink: #e8e0d0; --ink2: #a09080; --ink3: #807870; --dim: #3a3530;
+    --line: #2a2520; --line2: #1f1b16;
+    --serif: 'Lora', serif; --mono: 'DM Mono', monospace;
+    --sans: system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 36px 20px 60px; background: #1a1815;
+    font-family: var(--sans); display: flex; flex-direction: column;
+    align-items: center; gap: 14px;
+  }
+  .caption { font-size: 12px; color: var(--ink3); text-align: center; max-width: 360px; line-height: 1.5; }
+  .caption b { color: var(--ink2); font-weight: 500; }
+  .phone {
+    width: 340px; height: 660px; border: 8px solid #2a2520; border-radius: 30px;
+    overflow: hidden; background: var(--bg); position: relative;
+    display: flex; flex-direction: column;
+  }
+  .notch { height: 22px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; }
+  .notch-bar { width: 70px; height: 16px; background: #1a1815; border-radius: 8px; }
+  .screens { flex: 1; position: relative; min-height: 0; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; min-height: 0; }
+  .screen.active { display: flex; }
+  .scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .scroll::-webkit-scrollbar { width: 0; }
+
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; flex-shrink: 0; }
+  .topbar .brand { font-family: var(--serif); font-size: 19px; color: var(--ink); font-weight: 600; }
+  .topbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .topbar .grow { flex: 1; }
+  .topbar .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--ink3); text-transform: uppercase; }
+
+  .navbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; flex-shrink: 0; }
+  .back { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--ink2); cursor: pointer; background: none; flex-shrink: 0; }
+  .back svg { width: 16px; height: 16px; }
+  .navbar .title { font-family: var(--serif); font-size: 15px; color: var(--ink); font-weight: 600; flex: 1; min-width: 0; }
+  .navbar .act { color: var(--ink3); cursor: pointer; display: flex; }
+  .navbar .act svg { width: 18px; height: 18px; }
+  .navbar .switch { display: flex; align-items: center; gap: 5px; cursor: pointer; flex: 1; min-width: 0; }
+  .navbar .switch svg { width: 14px; height: 14px; color: var(--ink3); flex-shrink: 0; }
+
+  .section-label { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); padding: 6px 16px; margin-top: 6px; }
+  .wip { display: inline-block; font-family: var(--mono); font-size: 8px; letter-spacing: .1em; color: #6b5a30; border: 1px solid #4a3d1c; border-radius: 4px; padding: 1px 4px; margin-left: 6px; vertical-align: middle; }
+
+  .ask { margin: 4px 16px 8px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--ink3); font-size: 14px; }
+  .ask svg { width: 17px; height: 17px; color: var(--amber); flex-shrink: 0; }
+  .ask .spark { font-style: italic; color: var(--ink2); }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 16px 8px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 13px 13px 14px; cursor: pointer; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; }
+  .tile:hover, .card:hover, .lesson:hover, .libitem:hover, .thread-row:hover { border-color: #3a2f1a; }
+  .tile .t-name { font-family: var(--serif); font-size: 15px; color: var(--ink); font-weight: 600; line-height: 1.25; }
+  .tile .t-meta { font-family: var(--mono); font-size: 11px; color: var(--ink3); margin-top: 8px; }
+  .tile.add { align-items: center; justify-content: center; border-style: dashed; color: var(--ink3); }
+  .tile.add span { font-size: 13px; }
+
+  .card { margin: 6px 16px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; display: flex; align-items: center; gap: 12px; }
+  .card .c-body { flex: 1; min-width: 0; }
+  .card .c-name { font-family: var(--serif); font-size: 14px; color: var(--ink); font-weight: 600; }
+  .card .c-meta { font-family: var(--mono); font-size: 11px; color: var(--ink3); margin-top: 4px; }
+  .card .chev { color: var(--dim); } .card .chev svg { width: 16px; height: 16px; }
+  .card.add { justify-content: center; border-style: dashed; color: var(--ink3); font-size: 13px; }
+
+  .memory { margin: 2px 16px 8px; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg2); display: flex; gap: 8px; align-items: flex-start; }
+  .memory svg { width: 14px; height: 14px; color: var(--ink3); margin-top: 1px; flex-shrink: 0; }
+  .memory p { margin: 0; font-size: 12px; color: var(--ink2); line-height: 1.5; }
+
+  .lesson { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+  .lesson .num { font-family: var(--mono); font-size: 11px; color: var(--dim); width: 18px; flex-shrink: 0; }
+  .lesson .play { width: 30px; height: 30px; border-radius: 50%; background: var(--amber); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .lesson .play svg { width: 14px; height: 14px; color: var(--bg); margin-left: 2px; }
+  .lesson .play.draft { background: none; border: 1px dashed #5a4a20; }
+  .lesson .play.draft svg { color: var(--amber); margin-left: 0; }
+  .lesson .l-body { flex: 1; min-width: 0; }
+  .lesson .l-title { font-family: var(--serif); font-size: 14px; color: var(--ink); }
+  .lesson .l-meta { font-family: var(--mono); font-size: 10px; color: var(--ink3); margin-top: 3px; }
+  .lesson .l-meta.draft { color: #5a4a20; }
+  .lesson .played-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); opacity: .5; flex-shrink: 0; }
+
+  .dock { flex-shrink: 0; margin: 8px 12px 12px; padding: 11px 14px; border: 1px solid #3a2f1a; border-radius: 12px; background: var(--panel); display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .dock svg { width: 16px; height: 16px; color: var(--amber); }
+  .dock .d-text { flex: 1; font-size: 13px; color: var(--ink2); }
+  .dock .d-text i { font-style: normal; color: var(--ink3); }
+
+  .thread-ctx { display: flex; align-items: center; justify-content: space-between; padding: 7px 16px; border-bottom: 1px solid var(--line2); }
+  .thread-ctx span { font-family: var(--mono); font-size: 10px; color: var(--ink3); letter-spacing: .04em; }
+  .thread-ctx .new { color: var(--amber); cursor: pointer; }
+  .msgs { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .m-user { align-self: flex-end; max-width: 80%; background: #1c1813; border: 1px solid var(--line); padding: 9px 12px; border-radius: 12px 12px 4px 12px; font-size: 13px; color: var(--ink); line-height: 1.45; }
+  .m-ai { align-self: flex-start; max-width: 86%; font-size: 13px; color: var(--ink); line-height: 1.55; padding: 2px; }
+  .chips { display: flex; gap: 7px; align-self: flex-start; margin: -2px 0 4px; }
+  .chip { display: flex; align-items: center; gap: 5px; font-size: 11px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); color: var(--ink2); cursor: pointer; background: none; font-family: var(--sans); }
+  .chip svg { width: 12px; height: 12px; }
+  .chip.primary { border-color: #5a4a20; color: var(--amber); }
+  .sys-note { align-self: center; font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: .06em; padding: 2px 0; }
+
+  /* fork indicator inline in parent thread */
+  .fork-ind { align-self: stretch; display: flex; align-items: center; gap: 8px; margin: 2px 0; padding: 8px 11px; border: 1px solid #2f2a18; border-left: 2px solid var(--amber); border-radius: 0 8px 8px 0; background: #13110b; cursor: pointer; }
+  .fork-ind svg { width: 14px; height: 14px; color: var(--amber); flex-shrink: 0; }
+  .fork-ind .fi-text { flex: 1; font-size: 12px; color: var(--ink2); }
+  .fork-ind .fi-text b { color: var(--ink); font-weight: 500; }
+  .fork-ind .fi-arrow { color: var(--ink3); }
+
+  /* branched-from banner in a fork */
+  .fork-banner { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: #13110b; border-bottom: 1px solid #2f2a18; }
+  .fork-banner svg { width: 14px; height: 14px; color: var(--amber); flex-shrink: 0; }
+  .fork-banner .fb-text { flex: 1; font-size: 11px; color: var(--ink2); line-height: 1.4; }
+  .fork-banner .fb-text b { color: var(--ink); font-weight: 500; }
+  .fork-banner .fb-return { font-family: var(--mono); font-size: 10px; color: var(--amber); cursor: pointer; flex-shrink: 0; }
+
+  .input-bar { flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .input-field { flex: 1; padding: 9px 13px; border: 1px solid var(--line); border-radius: 20px; color: var(--ink3); font-size: 13px; font-style: italic; }
+  .send { width: 32px; height: 32px; border-radius: 50%; background: var(--amber); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .send svg { width: 15px; height: 15px; color: var(--bg); }
+
+  /* thread rows (thread list + all chats) */
+  .thread-row { display: flex; align-items: center; gap: 11px; padding: 12px 16px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+  .thread-row.forked { padding-left: 30px; background: #0a0908; }
+  .thread-row .tr-branch { color: var(--amber); display: flex; flex-shrink: 0; margin-left: -16px; margin-right: -2px; }
+  .thread-row .tr-branch svg { width: 14px; height: 14px; }
+  .thread-row .tr-body { flex: 1; min-width: 0; }
+  .thread-row .tr-name { font-family: var(--serif); font-size: 14px; color: var(--ink); }
+  .thread-row .tr-meta { font-family: var(--mono); font-size: 10px; color: var(--ink3); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .thread-row .tr-lesson { color: var(--amber); }
+  .thread-row .tag { font-family: var(--mono); font-size: 9px; color: var(--ink3); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; flex-shrink: 0; }
+
+  .field { padding: 10px 16px; }
+  .field .f-label { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; }
+  .f-input { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 11px 12px; color: var(--ink); font-size: 13px; }
+  .f-input.area { min-height: 96px; color: var(--ink3); font-style: italic; line-height: 1.5; }
+  .row-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; font-size: 12px; color: var(--ink2); cursor: pointer; }
+  .pill.on { border-color: var(--amber); color: var(--amber); }
+  .gen-row { display: flex; gap: 10px; padding: 14px 16px 4px; }
+  .gen-btn { flex: 1; padding: 13px; border-radius: 11px; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .gen-btn.solid { background: var(--amber); color: var(--bg); }
+  .gen-btn.ghost { border: 1px solid var(--line); color: var(--ink); }
+
+  .filters { display: flex; gap: 8px; padding: 8px 16px 4px; flex-wrap: wrap; }
+  .filters .f { font-family: var(--mono); font-size: 11px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink3); cursor: pointer; }
+  .filters .f.on { border-color: var(--amber); color: var(--amber); }
+  .libitem { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+  .libitem .l-body { flex: 1; min-width: 0; }
+  .libitem .l-title { font-family: var(--serif); font-size: 14px; color: var(--ink); }
+  .libitem .l-meta { font-family: var(--mono); font-size: 10px; color: var(--ink3); margin-top: 3px; }
+  .libitem .l-meta.draft { color: #5a4a20; }
+  .libitem .l-tag { font-family: var(--mono); font-size: 9px; color: var(--ink3); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; flex-shrink: 0; }
+
+  .menu-item { display: flex; align-items: center; gap: 13px; padding: 15px 16px; border-bottom: 1px solid var(--line2); cursor: pointer; color: var(--ink); font-size: 14px; }
+  .menu-item svg { width: 18px; height: 18px; color: var(--ink2); flex-shrink: 0; }
+  .menu-item .chev { margin-left: auto; color: var(--dim); display: flex; }
+  .menu-item .chev svg { width: 16px; height: 16px; color: var(--dim); }
+
+  .botnav { flex-shrink: 0; display: flex; border-top: 1px solid var(--line); background: var(--bg); }
+  .botnav .nav { flex: 1; padding: 9px 0 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; color: var(--ink3); }
+  .botnav .nav svg { width: 20px; height: 20px; }
+  .botnav .nav span { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+  .botnav .nav.on { color: var(--amber); }
+
+  .hint { font-family: var(--mono); font-size: 9px; color: var(--dim); text-align: center; padding: 4px 0 2px; letter-spacing: .04em; }
+
+  /* promote sheet overlay */
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; z-index: 20; }
+  .overlay.show { display: flex; }
+  .sheet { width: 100%; background: #14110c; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 16px; }
+  .sheet h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 16px; color: var(--ink); font-weight: 600; }
+  .sheet .sub { font-family: var(--mono); font-size: 10px; color: var(--ink3); letter-spacing: .04em; margin-bottom: 12px; }
+  .sheet .preview { font-size: 12px; color: var(--ink2); line-height: 1.5; border-left: 2px solid var(--line); padding-left: 10px; margin-bottom: 14px; }
+  .sheet .f-label { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; }
+  .sheet .f-input { margin-bottom: 6px; }
+  .sheet .note { font-family: var(--mono); font-size: 10px; color: var(--ink3); margin-bottom: 14px; }
+  .sheet .sheet-row { display: flex; gap: 10px; }
+
+  /* return-from-fork sheet */
+  .ret-opt { display: flex; gap: 11px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 11px; margin-bottom: 9px; cursor: pointer; }
+  .ret-opt svg { width: 17px; height: 17px; color: var(--amber); flex-shrink: 0; margin-top: 1px; }
+  .ret-opt .ro-body .ro-name { font-size: 13px; color: var(--ink); font-weight: 500; }
+  .ret-opt .ro-body .ro-desc { font-size: 11px; color: var(--ink3); margin-top: 3px; line-height: 1.4; }
+
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 78px; background: #1c1813; border: 1px solid #3a2f1a; border-radius: 10px; padding: 11px 13px; font-size: 12px; color: var(--ink); z-index: 30; display: none; }
+  .toast.show { display: block; }
+  .toast b { color: var(--amber); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="caption">
+  <b>Full wireframe — TP-15/16</b> · zero function, navigation only. The whole drill works: Home → domain → topic → lessons, the docked chat with threads, forking, promote-to-lesson, and the all-chats index (in More). <span style="color:#6b5a30;">WIP</span> tags mark surfaces we haven't designed yet.
+</div>
+
+<div class="phone">
+  <div class="notch"><div class="notch-bar"></div></div>
+  <div class="screens">
+
+    <!-- HOME -->
+    <div class="screen active" id="home">
+      <div class="topbar"><span class="dot"></span><span class="brand">Platen</span><span class="grow"></span><span class="eyebrow">Home</span></div>
+      <div class="scroll">
+        <div class="ask" onclick="go('chatOneoff')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <span>Ask anything — <span class="spark">make a one-off lesson</span></span>
+        </div>
+        <div class="section-label">Your domains</div>
+        <div class="tiles">
+          <div class="tile" onclick="go('domain')"><div class="t-name">Airwallex</div><div class="t-meta">3 topics · 11 lessons</div></div>
+          <div class="tile" onclick="go('domain')"><div class="t-name">Roman history</div><div class="t-meta">2 topics · 6 lessons</div></div>
+          <div class="tile" onclick="go('domain')"><div class="t-name">Wine regions</div><div class="t-meta">1 topic · 4 lessons</div></div>
+          <div class="tile add" onclick="go('chatOneoff')"><span>+ New domain</span></div>
+        </div>
+        <div class="section-label">Pick up where you left off</div>
+        <div class="lesson" onclick="go('topic')"><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">Cap table nuances</div><div class="l-meta">Korean VC · 0:00 / 4:12</div></div><div class="played-dot"></div></div>
+        <div class="lesson" onclick="go('topic')"><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">The Punic Wars, part one</div><div class="l-meta">Roman history · 6:30</div></div></div>
+      </div>
+      <div class="hint">tap a domain tile, or a lesson, to drill in</div>
+    </div>
+
+    <!-- DOMAIN -->
+    <div class="screen" id="domain">
+      <div class="navbar"><button class="back" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">Airwallex</div><span class="act"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+      <div class="scroll">
+        <div class="memory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/><path d="M9 21h6"/></svg><p>Shared memory: preparing for a fund meeting next month; comfortable with general VC, newer to Korea-specific structures. Prefers practical, meeting-ready detail.</p></div>
+        <div class="section-label">Topics</div>
+        <div class="card" onclick="go('topic')"><div class="c-body"><div class="c-name">Korean VC ecosystem</div><div class="c-meta">5 lessons · 2 played</div></div><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="card" onclick="go('topic')"><div class="c-body"><div class="c-name">Payments infrastructure</div><div class="c-meta">4 lessons · 4 played</div></div><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="card" onclick="go('topic')"><div class="c-body"><div class="c-name">Competitor landscape</div><div class="c-meta">2 lessons · 0 played</div></div><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="card add" onclick="go('createFlow')">+ New topic — describe it, Claude drafts a syllabus</div>
+      </div>
+    </div>
+
+    <!-- TOPIC -->
+    <div class="screen" id="topic">
+      <div class="navbar"><button class="back" onclick="go('domain')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">Korean VC ecosystem</div><span class="act"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+      <div class="scroll">
+        <div class="lesson" onclick="go('lessonDetail')"><span class="num">01</span><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">The Korean financial landscape</div><div class="l-meta">5:20 · played</div></div><div class="played-dot"></div></div>
+        <div class="lesson" onclick="go('lessonDetail')"><span class="num">02</span><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">Major VC firms in Korea</div><div class="l-meta">4:48 · played</div></div><div class="played-dot"></div></div>
+        <div class="lesson" onclick="go('lessonDetail')"><span class="num">03</span><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">How Korean funds structure deals</div><div class="l-meta">6:02</div></div></div>
+        <div class="lesson" onclick="go('lessonDetail')"><span class="num">04</span><div class="play draft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l1.5 3L10 7.5 6.5 9 5 12 3.5 9 0 7.5 3.5 6z" transform="translate(7 6)"/></svg></div><div class="l-body"><div class="l-title">Cap table nuances</div><div class="l-meta draft">draft · not yet generated</div></div></div>
+        <div class="lesson" onclick="go('lessonDetail')"><span class="num">05</span><div class="play draft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l1.5 3L10 7.5 6.5 9 5 12 3.5 9 0 7.5 3.5 6z" transform="translate(7 6)"/></svg></div><div class="l-body"><div class="l-title">Series A norms in Korea</div><div class="l-meta draft">draft · not yet generated</div></div></div>
+      </div>
+      <div class="dock" onclick="go('threadList')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <div class="d-text">Chat <i>· 4 threads in this topic</i></div>
+      </div>
+    </div>
+
+    <!-- TOPIC CHAT (parent thread, with a fork indicator) -->
+    <div class="screen" id="chat">
+      <div class="navbar"><button class="back" onclick="go('topic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="switch" onclick="go('threadList')"><span class="title" style="flex:0 1 auto;">Cap tables exploration</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+        <span class="act" onclick="go('allChats')"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+      <div class="thread-ctx"><span>Korean VC · thread 3 of 4</span><span class="new" onclick="go('threadList')">All threads</span></div>
+      <div class="scroll">
+        <div class="msgs">
+          <div class="m-user">Can you walk me through cap table fundamentals?</div>
+          <div class="m-ai">A cap table tracks who owns what slice of a company — founders, investors, and employees holding options. Each financing round adds rows and reshuffles the percentages.</div>
+          <div class="chips">
+            <button class="chip primary" onclick="openPromote()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Promote to lesson</button>
+            <button class="chip" onclick="go('fork')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6h4a2 2 0 012 2v0M8 18h4a2 2 0 002-2v0"/></svg>Fork here</button>
+          </div>
+          <div class="m-user">What about preferred versus common shares?</div>
+          <div class="sys-note">· thread summary updated ·</div>
+          <div class="m-ai">Preferred shares carry extra rights — liquidation preferences, anti-dilution protection, sometimes a board seat. Common shares are plain equity, usually what founders and employees hold.</div>
+          <div class="fork-ind" onclick="go('fork')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6h4a2 2 0 012 2v0M8 18h4a2 2 0 002-2v0"/></svg>
+            <span class="fi-text">Forked: <b>Anti-dilution deep dive</b> · 6 msgs</span>
+            <span class="fi-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+          </div>
+          <div class="sys-note">· folded back: anti-dilution protects early investors from down-round dilution ·</div>
+        </div>
+      </div>
+      <div class="input-bar"><div class="input-field">Ask anything</div><button class="send" onclick="toast('Zero function — this is a layout wireframe')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button></div>
+    </div>
+
+    <!-- FORK VIEW -->
+    <div class="screen" id="fork">
+      <div class="navbar"><button class="back" onclick="go('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">Anti-dilution deep dive</div><span class="act" onclick="go('allChats')"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+      <div class="fork-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6h4a2 2 0 012 2v0M8 18h4a2 2 0 002-2v0"/></svg>
+        <span class="fb-text">Branched from <b>Cap tables exploration</b>, at “preferred vs common”</span>
+        <span class="fb-return" onclick="openReturn()">Return ▾</span>
+      </div>
+      <div class="scroll">
+        <div class="msgs">
+          <div class="m-ai" style="color:var(--ink3);font-style:italic;">Carries everything from the parent up to the branch point — so you can dig into a tangent without derailing the main thread.</div>
+          <div class="m-user">So how does full-ratchet anti-dilution actually work?</div>
+          <div class="m-ai">Full ratchet reprices all of an investor's earlier shares to the new, lower round price — the most aggressive form. Weighted-average is the gentler, far more common version.</div>
+          <div class="chips">
+            <button class="chip primary" onclick="openPromote()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Promote to lesson</button>
+          </div>
+          <div class="sys-note">· forks don't nest — capture a tangent by promoting it ·</div>
+        </div>
+      </div>
+      <div class="input-bar"><div class="input-field">Ask anything</div><button class="send" onclick="toast('Zero function — this is a layout wireframe')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button></div>
+    </div>
+
+    <!-- THREAD LIST (threads in this topic — the chat entry point) -->
+    <div class="screen" id="threadList">
+      <div class="navbar"><button class="back" onclick="go('topic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">Chat · Korean VC</div></div>
+      <div class="scroll">
+        <div style="padding:10px 16px 4px;"><div class="gen-btn solid" onclick="go('chat')">+ New thread</div></div>
+        <div class="filters"><span class="f on">Recent</span><span class="f">Oldest</span><span class="f">Most lessons</span></div>
+        <div class="section-label">Your threads</div>
+        <div class="thread-row" onclick="go('chat')"><div class="tr-body"><div class="tr-name">Cap tables exploration</div><div class="tr-meta"><span>9 msgs</span><span>·</span><span>2h ago</span><span class="tr-lesson">→ 2 lessons</span></div></div></div>
+        <div class="thread-row forked" onclick="go('fork')"><span class="tr-branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6h4a2 2 0 012 2v0M8 18h4a2 2 0 002-2v0"/></svg></span><div class="tr-body"><div class="tr-name">Anti-dilution deep dive</div><div class="tr-meta"><span>fork · 6 msgs</span><span class="tr-lesson">→ 1 lesson</span></div></div></div>
+        <div class="thread-row" onclick="go('chat')"><div class="tr-body"><div class="tr-name">Fund structures Q&amp;A</div><div class="tr-meta"><span>14 msgs</span><span>·</span><span>yesterday</span></div></div></div>
+        <div class="thread-row" onclick="go('chat')"><div class="tr-body"><div class="tr-name">Meeting prep checklist</div><div class="tr-meta"><span>5 msgs</span><span>·</span><span>3d ago</span><span class="tr-lesson">→ 1 lesson</span></div></div></div>
+      </div>
+    </div>
+
+    <!-- ONE-OFF CHAT -->
+    <div class="screen" id="chatOneoff">
+      <div class="navbar"><button class="back" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">Ask anything</div></div>
+      <div class="thread-ctx"><span>One-off · no topic · clean context</span></div>
+      <div class="scroll"><div class="msgs"><div class="m-ai" style="color:var(--ink3);font-style:italic;">Ask about anything you're curious about. The answer comes back as a lesson you can listen to — keep it, or file it into a topic later.</div></div></div>
+      <div class="input-bar"><div class="input-field">e.g. tell me about epiphytes in Singapore</div><button class="send" onclick="toast('Zero function — this is a layout wireframe')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button></div>
+    </div>
+
+    <!-- CREATE FLOW -->
+    <div class="screen" id="createFlow">
+      <div class="navbar"><button class="back" onclick="go('domain')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">New topic</div></div>
+      <div class="scroll">
+        <div class="msgs"><div class="m-user">I want to learn how Korean funds structure their deals — terms, norms, what's different from the US.</div><div class="m-ai">Here's a proposed syllabus. Confirm it, ask me to reshape it, or add your own slots.</div></div>
+        <div style="margin:2px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;">
+          <div style="padding:10px 13px;border-bottom:1px solid var(--line2);font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);">Proposed syllabus · 4 lessons</div>
+          <div class="lesson" style="border:none;padding:10px 13px;"><span class="num">01</span><div class="l-body"><div class="l-title">Deal structures at a glance</div></div></div>
+          <div class="lesson" style="border:none;padding:10px 13px;"><span class="num">02</span><div class="l-body"><div class="l-title">Term sheet norms in Korea</div></div></div>
+          <div class="lesson" style="border:none;padding:10px 13px;"><span class="num">03</span><div class="l-body"><div class="l-title">Where it diverges from the US</div></div></div>
+          <div class="lesson" style="border:none;padding:10px 13px;"><span class="num">04</span><div class="l-body"><div class="l-title">Negotiation and red flags</div></div></div>
+        </div>
+        <div class="gen-row"><div class="gen-btn ghost" onclick="go('chat')">Refine</div><div class="gen-btn solid" onclick="go('topic')">Create topic</div></div>
+      </div>
+      <div class="input-bar"><div class="input-field">Ask me to adjust the syllabus…</div><button class="send" onclick="toast('Zero function — this is a layout wireframe')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button></div>
+    </div>
+
+    <!-- LESSON DETAIL -->
+    <div class="screen" id="lessonDetail">
+      <div class="navbar"><button class="back" onclick="go('topic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">The Korean financial landscape</div><span class="act"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+      <div class="scroll">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line2);">
+          <div class="play" style="width:34px;height:34px;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          <div style="flex:1;"><div style="height:4px;background:var(--line);border-radius:2px;position:relative;"><div style="position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--amber);border-radius:2px;"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--ink3);"><span>1:51</span><span>5:20</span></div></div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--amber);border:1px solid #5a4a20;border-radius:14px;padding:4px 9px;">1.0×</span>
+        </div>
+        <div class="section-label">Lesson text</div>
+        <div style="padding:2px 16px 6px;font-size:13px;color:var(--ink2);line-height:1.65;">
+          <p style="margin:0 0 12px;">To understand venture capital in Korea, you have to start with the shape of the economy itself — and that means starting with the chaebol, the family-controlled conglomerates that have anchored Korean business for generations.</p>
+          <p style="margin:0 0 12px;">For decades, the most ambitious capital and talent flowed toward these giants rather than toward startups. That left the early venture scene thin, and it shaped the kind of risk investors here were willing to take.</p>
+          <p style="margin:0;">Things began to shift in the early twenty-tens, when a wave of government-backed funds set out to seed a homegrown startup ecosystem — and the landscape we'll spend the rest of this topic on started to take its current form.</p>
+        </div>
+        <div class="section-label">Details</div>
+        <div class="thread-row" onclick="go('chat')">
+          <span class="tr-branch" style="margin-left:0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span>
+          <div class="tr-body"><div class="tr-name" style="font-size:13px;">From: Cap tables exploration</div><div class="tr-meta"><span>the conversation this came from</span></div></div>
+          <span style="color:var(--dim);display:flex;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M9 18l6-6-6-6"/></svg></span>
+        </div>
+        <div style="padding:8px 16px 4px;font-family:var(--mono);font-size:11px;color:var(--ink3);line-height:1.9;">Voice: Nova · Model: gpt-4o-mini-tts<br>Duration: 5:20 · Rendered 2 days ago</div>
+        <div class="gen-row" style="padding-bottom:16px;"><div class="gen-btn ghost" onclick="toast('Zero function — layout only')">Edit text</div><div class="gen-btn ghost" onclick="toast('Zero function — layout only')">Re-render</div></div>
+      </div>
+    </div>
+
+    <!-- STUDIO -->
+    <div class="screen" id="studio">
+      <div class="topbar"><span class="brand" style="font-size:17px;">Studio</span><span class="grow"></span><span class="eyebrow">Text → MP3</span></div>
+      <div class="scroll">
+        <div class="field"><div class="f-label">Title <span style="text-transform:none;letter-spacing:0;">(optional)</span></div><div class="f-input">untitled</div></div>
+        <div class="field"><div class="f-label">Text</div><div class="f-input area">Paste anything you'd like to hear read aloud — an article, your own notes, a draft. Out comes an MP3.</div></div>
+        <div class="field"><div class="f-label">Voice</div><div class="row-chips"><span class="pill on">Nova ★</span><span class="pill">Marin</span><span class="pill">Manage →</span></div></div>
+        <div class="field"><div class="f-label">Save to</div><div class="f-input" style="font-style:normal;color:var(--ink2);">Inbox (unfiled) ▾</div></div>
+        <div class="gen-row"><div class="gen-btn solid">Generate</div><div class="gen-btn ghost">Stream + Generate</div></div>
+        <div class="hint" style="padding:14px 0;">— the original tool, still here, proudly —</div>
+      </div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div class="screen" id="library">
+      <div class="topbar"><span class="brand" style="font-size:17px;">Library</span><span class="grow"></span><span class="eyebrow">All audio</span></div>
+      <div class="filters"><span class="f on">All</span><span class="f">Unfiled</span><span class="f">By topic</span><span class="f">Unplayed</span></div>
+      <div class="scroll">
+        <div class="libitem"><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">The Korean financial landscape</div><div class="l-meta">5:20</div></div><span class="l-tag">Korean VC</span></div>
+        <div class="libitem"><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">Epiphytes in Singapore</div><div class="l-meta">3:11</div></div><span class="l-tag">Unfiled</span></div>
+        <div class="libitem"><div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="l-body"><div class="l-title">The Punic Wars, part one</div><div class="l-meta">6:30</div></div><span class="l-tag">Roman history</span></div>
+        <div class="libitem"><div class="play draft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l1.5 3L10 7.5 6.5 9 5 12 3.5 9 0 7.5 3.5 6z" transform="translate(7 6)"/></svg></div><div class="l-body"><div class="l-title">Cap table nuances</div><div class="l-meta draft">draft · not yet generated</div></div><span class="l-tag">Korean VC</span></div>
+      </div>
+    </div>
+
+    <!-- ALL CHATS INDEX -->
+    <div class="screen" id="allChats">
+      <div class="navbar"><button class="back" onclick="goNav('menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">All chats</div></div>
+      <div class="filters"><span class="f on">All</span><span class="f">By topic</span><span class="f">One-offs</span></div>
+      <div style="padding:0 16px 6px;font-family:var(--mono);font-size:10px;color:var(--ink3);">Sort: <span style="color:var(--amber);">Recent ▾</span> <span style="color:var(--dim);">· oldest · most lessons</span></div>
+      <div class="scroll">
+        <div class="thread-row" onclick="go('chat')"><div class="tr-body"><div class="tr-name">Cap tables exploration</div><div class="tr-meta"><span class="tag">Korean VC</span><span>2h ago</span><span class="tr-lesson">→ 2 lessons</span></div></div></div>
+        <div class="thread-row forked" onclick="go('fork')"><span class="tr-branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6h4a2 2 0 012 2v0M8 18h4a2 2 0 002-2v0"/></svg></span><div class="tr-body"><div class="tr-name">Anti-dilution deep dive</div><div class="tr-meta"><span>fork</span><span class="tr-lesson">→ 1 lesson</span></div></div></div>
+        <div class="thread-row" onclick="go('chat')"><div class="tr-body"><div class="tr-name">Fund structures Q&amp;A</div><div class="tr-meta"><span class="tag">Korean VC</span><span>yesterday</span></div></div></div>
+        <div class="thread-row" onclick="go('chatOneoff')"><div class="tr-body"><div class="tr-name">Epiphytes in Singapore</div><div class="tr-meta"><span class="tag">One-off</span><span>2d ago</span><span class="tr-lesson">→ 1 lesson</span></div></div></div>
+        <div class="thread-row" onclick="go('chat')"><div class="tr-body"><div class="tr-name">Aqueduct engineering</div><div class="tr-meta"><span class="tag">Roman history</span><span>4d ago</span></div></div></div>
+        <div class="hint" style="padding:14px 0;">tap “→ N lessons” to jump from a chat to what it produced</div>
+      </div>
+    </div>
+
+    <!-- MENU -->
+    <div class="screen" id="menu">
+      <div class="navbar"><button class="back" onclick="goNav('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><div class="title">More</div></div>
+      <div class="scroll">
+        <div class="menu-item" onclick="go('allChats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> All chats <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4"/></svg> Voices <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 00-1.7-1l-.3-2.5h-4l-.3 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.5 2 1.5a7 7 0 000 2l-2 1.5 2 3.5 2.4-1a7 7 0 001.7 1l.3 2.5h4l.3-2.5a7 7 0 001.7-1l2.4 1 2-3.5-2-1.5a7 7 0 00.1-1z"/></svg> Settings <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="menu-item">⌗ &nbsp;Cost &amp; usage <span class="wip">WIP · TP-16</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span></div>
+        <div class="hint" style="padding:18px 0;">— tucked away · not in your daily path —</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PROMOTE SHEET -->
+  <div class="overlay" id="promoteOverlay" onclick="if(event.target===this)closePromote()">
+    <div class="sheet">
+      <h3>Promote to lesson</h3>
+      <div class="sub">From this answer · Cap tables exploration</div>
+      <div class="preview">A cap table tracks who owns what slice of a company — founders, investors, and employees holding options…</div>
+      <div class="f-label">Lesson title</div>
+      <div class="f-input" style="color:var(--ink);font-style:normal;">Cap table fundamentals</div>
+      <div class="note">Adds as lesson 06 in Korean VC (draft) · generate audio when you're ready</div>
+      <div class="sheet-row"><div class="gen-btn ghost" onclick="closePromote()">Cancel</div><div class="gen-btn solid" onclick="closePromote(); toast('Added <b>lesson 06</b> as a draft — render audio anytime')">Create draft</div></div>
+    </div>
+  </div>
+
+  <!-- RETURN-FROM-FORK SHEET -->
+  <div class="overlay" id="returnOverlay" onclick="if(event.target===this)closeReturn()">
+    <div class="sheet">
+      <h3>Return to main thread</h3>
+      <div class="sub">Anti-dilution deep dive → Cap tables exploration</div>
+      <div class="ret-opt" onclick="closeReturn(); go('chat'); toast('Folded a summary back into the main thread')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14l-4-4 4-4M5 10h11a4 4 0 014 4v3"/></svg>
+        <div class="ro-body"><div class="ro-name">Fold a summary back</div><div class="ro-desc">A one-line takeaway from this branch returns to the main thread. The fork stays available.</div></div>
+      </div>
+      <div class="ret-opt" onclick="closeReturn(); go('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6h4a2 2 0 012 2v0M8 18h4a2 2 0 002-2v0"/></svg>
+        <div class="ro-body"><div class="ro-name">Keep separate</div><div class="ro-desc">This branch becomes its own thread. Nothing folds back — a clean perma-fork.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- BOTTOM NAV -->
+  <div class="botnav">
+    <div class="nav on" id="nav-home" onclick="goNav('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Home</span></div>
+    <div class="nav" id="nav-studio" onclick="goNav('studio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4"/></svg><span>Studio</span></div>
+    <div class="nav" id="nav-library" onclick="goNav('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></div>
+    <div class="nav" id="nav-menu" onclick="goNav('menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></div>
+  </div>
+</div>
+
+<div class="caption" style="margin-top:4px;">
+  Chat lives only at the topic level (docked) plus the one-off lane. Forks stay slim inline indicators; the <b>all-chats index</b> in More is the de-tangler, with jump-to-lesson from any conversation.
+</div>
+
+<script>
+  const owner = {
+    home:'home', domain:'home', topic:'home', chat:'home', fork:'home', threadList:'home', chatOneoff:'home', createFlow:'home', lessonDetail:'home',
+    studio:'studio', library:'library', allChats:'menu', menu:'menu'
+  };
+  function go(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const own = owner[id] || 'home';
+    document.querySelectorAll('.botnav .nav').forEach(n => n.classList.remove('on'));
+    const navEl = document.getElementById('nav-' + own);
+    if (navEl) navEl.classList.add('on');
+    document.querySelectorAll('.scroll').forEach(sc => sc.scrollTop = 0);
+  }
+  function goNav(id) { go(id); }
+  function openPromote() { document.getElementById('promoteOverlay').classList.add('show'); }
+  function closePromote() { document.getElementById('promoteOverlay').classList.remove('show'); }
+  function openReturn() { document.getElementById('returnOverlay').classList.add('show'); }
+  function closeReturn() { document.getElementById('returnOverlay').classList.remove('show'); }
+  let toastTimer;
+  function toast(html) {
+    const t = document.getElementById('toast');
+    t.innerHTML = html; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+</body>
+</html>
