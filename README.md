@@ -31,3 +31,4 @@ The test harness exercises the DOM-free data, API, engine, key, and cost modules
 - IndexedDB database name is `platen`; localStorage keys intentionally keep the `platen_*` prefix for compatibility.
 - The current migration goal is behavior parity with TP-13.1, with small hardening fixes only.
 - The broader roadmap moves the product toward Domains, Topics, Threads, and conversation-to-lesson workflows.
+- Shared project documentation lives in [`docs/`](docs/README.md).
