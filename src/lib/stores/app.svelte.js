@@ -1,10 +1,11 @@
 // App-level reactive state (Svelte 5 runes). Centralized + serializable so a
 // later iteration can persist it (TP-15); no persistence behavior added here.
 
-const VALID_TABS = ['studio', 'library', 'voices', 'settings'];
+const VALID_TABS = ['home', 'studio', 'library', 'more'];
+const MORE_PANELS = ['voices', 'settings'];
 
-// view/route: current tab + drilled-in topic id (null when not in a topic)
-export const route = $state({ tab: 'studio', topicId: null });
+// view/route: current tab + drilled-in ids (null when not in that scope)
+export const route = $state({ tab: 'home', topicId: null, domainId: null, morePanel: 'voices' });
 
 // generation status. `active` drives the recording dot (any TTS generation,
 // incl. a library draft render). `headerShown` + `label` drive the header
@@ -17,18 +18,51 @@ export const gen = $state({
 
 export function applyHash() {
   let hash = window.location.hash.replace(/^#/, '');
-  if (!hash) hash = localStorage.getItem('platen_active_tab') || 'studio';
+  if (!hash) hash = localStorage.getItem('platen_active_tab') || 'home';
+
+  if (hash === 'voices' || hash === 'settings') {
+    route.topicId = null;
+    route.domainId = null;
+    route.tab = 'more';
+    route.morePanel = hash;
+    localStorage.setItem('platen_more_panel', hash);
+    localStorage.setItem('platen_active_tab', 'more');
+    window.scrollTo(0, 0);
+    return;
+  }
+  const more = hash.match(/^more(?:\/(voices|settings))?$/);
+  if (more) {
+    route.topicId = null;
+    route.domainId = null;
+    route.tab = 'more';
+    route.morePanel = more[1] || localStorage.getItem('platen_more_panel') || 'voices';
+    localStorage.setItem('platen_more_panel', route.morePanel);
+    localStorage.setItem('platen_active_tab', 'more');
+    window.scrollTo(0, 0);
+    return;
+  }
   // topic drill-in route, e.g. #library/topic/{id}
   const m = hash.match(/^library\/topic\/(.+)$/);
   if (m) {
     route.topicId = decodeURIComponent(m[1]);
+    route.domainId = null;
+    route.tab = 'library';
+    localStorage.setItem('platen_active_tab', 'library');
+    window.scrollTo(0, 0);
+    return;
+  }
+  const d = hash.match(/^library\/domain\/(.+)$/);
+  if (d) {
+    route.topicId = null;
+    route.domainId = decodeURIComponent(d[1]);
     route.tab = 'library';
     localStorage.setItem('platen_active_tab', 'library');
     window.scrollTo(0, 0);
     return;
   }
   route.topicId = null;
-  route.tab = VALID_TABS.includes(hash) ? hash : 'studio';
+  route.domainId = null;
+  route.tab = VALID_TABS.includes(hash) ? hash : 'home';
   localStorage.setItem('platen_active_tab', route.tab);
   window.scrollTo(0, 0);
 }

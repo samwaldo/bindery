@@ -76,13 +76,19 @@ export async function gatherPriorLessonSummaries(topicId, beforePosition) {
 // --- composeContext — assembles { system, messages, model } ---
 export async function composeContext({ operation, topicId, domainId, threadId, userPrompt, contextMode }) {
   const mode = await resolveContextMode(contextMode, { topicId, domainId });
+  let topicForContext = null;
+  let effectiveDomainId = domainId || null;
+  if (topicId) {
+    topicForContext = await dbGetTopic(topicId);
+    if (!effectiveDomainId && topicForContext && topicForContext.domainId) effectiveDomainId = topicForContext.domainId;
+  }
 
   if (operation === 'lesson') {
     let system = PROMPTS.lessonAudioSteer;
     const includeTopic = (mode === 'topic' || mode === 'domain');
     const includeDomain = (mode === 'domain');
     if (includeTopic && topicId) {
-      const topic = await dbGetTopic(topicId);
+      const topic = topicForContext || await dbGetTopic(topicId);
       if (topic) {
         const descPart = topic.syllabus && topic.syllabus.description
           ? ` (${topic.syllabus.description})` : '';
@@ -96,8 +102,8 @@ export async function composeContext({ operation, topicId, domainId, threadId, u
         system += line;
       }
     }
-    if (includeDomain && domainId) {
-      const domain = await dbGetOne('domains', domainId);
+    if (includeDomain && effectiveDomainId) {
+      const domain = await dbGetOne('domains', effectiveDomainId);
       if (domain && domain.summary) {
         system += `\n\nBackground on this learner and what they're working on: ${domain.summary}.`;
       }
@@ -151,12 +157,12 @@ export async function composeContext({ operation, topicId, domainId, threadId, u
 
   if (operation === 'chat') {
     let system = PROMPTS.chatTutor;
-    if (mode === 'domain' && domainId) {
-      const domain = await dbGetOne('domains', domainId);
+    if (mode === 'domain' && effectiveDomainId) {
+      const domain = await dbGetOne('domains', effectiveDomainId);
       if (domain && domain.summary) system += `\n\nBackground on this learner: ${domain.summary}.`;
     }
     if ((mode === 'topic' || mode === 'domain') && topicId) {
-      const topic = await dbGetTopic(topicId);
+      const topic = topicForContext || await dbGetTopic(topicId);
       if (topic && topic.summary) system += `\n\nCurrent topic "${topic.name}": ${topic.summary}.`;
     }
     let recentMsgs = [];
@@ -181,7 +187,9 @@ export async function composeContext({ operation, topicId, domainId, threadId, u
 
 // LIVE: what "Draft with AI" calls.
 export async function generateLessonText({ prompt, topicId, useOpus }) {
-  const composed = await composeContext({ operation: 'lesson', topicId, userPrompt: prompt, contextMode: 'universal' });
+  const topic = topicId ? await dbGetTopic(topicId) : null;
+  const domainId = topic?.domainId || null;
+  const composed = await composeContext({ operation: 'lesson', topicId, domainId, userPrompt: prompt, contextMode: 'universal' });
   const model = useOpus ? CLAUDE_MODELS.opus : CLAUDE_MODELS.sonnet;
   const { text, usage } = await callClaude({ model, system: composed.system, messages: composed.messages, maxTokens: 4096 });
   await logCost({
@@ -189,6 +197,7 @@ export async function generateLessonText({ prompt, topicId, useOpus }) {
     inputTokens: usage.input_tokens, outputTokens: usage.output_tokens,
     estimatedCost: claudeCost(model, usage.input_tokens, usage.output_tokens),
     topicId: topicId || null,
+    domainId,
   });
   return (text || '').trim();
 }
