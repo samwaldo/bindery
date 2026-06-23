@@ -39,6 +39,7 @@ const api = await import('../src/lib/api.js');
 const cost = await import('../src/lib/cost.js');
 const engine = await import('../src/lib/engine.js');
 const C = await import('../src/lib/constants.js');
+const stats = await import('../src/lib/stats.js');
 
 const results = []; const check = (n, c) => results.push([n, !!c]);
 const TEST_DB_VERSION = 3;
@@ -282,6 +283,31 @@ check('dormant model routing: thread/topic=Haiku, domain=Sonnet',
   cl.some(e=>e.operation==='summary_thread'&&e.model===C.CLAUDE_MODELS.haiku) &&
   cl.some(e=>e.operation==='summary_topic'&&e.model===C.CLAUDE_MODELS.haiku) &&
   cl.some(e=>e.operation==='summary_domain'&&e.model===C.CLAUDE_MODELS.sonnet));
+
+// ============ STATS (pure helpers for Domain/Topic/Lesson surfaces) ============
+const Sdomain = 'dom_s';
+const Stopics = [
+  { id:'t1', domainId:Sdomain },
+  { id:'t2', domainId:Sdomain, archivedAt:'x' }, // archived → not live
+  { id:'t3', domainId:'other' },
+];
+const Slessons = [
+  { id:'l1', topicId:'t1', status:'published', lastPlayedAt:'2026-01-01', durationSeconds:60 },
+  { id:'l2', topicId:'t1', status:'draft', position:2 },
+  { id:'l3', topicId:'t1', status:'published', position:1, durationSeconds:30 },
+  { id:'l4', topicId:'t3', status:'published', durationSeconds:120 },
+  { id:'l5', topicId:null, status:'draft' }, // unfiled
+  { id:'l6', topicId:'t1', status:'published', deletedAt:'x', durationSeconds:99 }, // deleted → not live
+];
+check('stats.isLive', stats.isLive({})===true && stats.isLive({archivedAt:'x'})===false && stats.isLive(null)===false);
+check('stats.topicsInDomain excludes archived + other-domain', JSON.stringify(stats.topicsInDomain(Stopics,Sdomain).map(t=>t.id))==='["t1"]');
+check('stats.lessonsInTopic excludes deleted', JSON.stringify(stats.lessonsInTopic(Slessons,'t1').map(l=>l.id).sort())==='["l1","l2","l3"]');
+check('stats.orderLessons position-then-nulls-last', JSON.stringify(stats.orderLessons(stats.lessonsInTopic(Slessons,'t1')).map(l=>l.id))==='["l3","l2","l1"]');
+const tst = stats.topicStats(Slessons,'t1');
+check('stats.topicStats counts', tst.total===3 && tst.published===2 && tst.drafts===1 && tst.played===1 && tst.listeningSeconds===90);
+const dst = stats.domainStats(Stopics,Slessons,Sdomain);
+check('stats.domainStats counts', dst.topics===1 && dst.lessons===3 && dst.played===1 && dst.published===2 && dst.listeningSeconds===90);
+check('stats.unfiledLessons = topicId null + live', JSON.stringify(stats.unfiledLessons(Slessons).map(l=>l.id))==='["l5"]');
 
 let pass=0; for(const [n,c] of results){ console.log((c?'PASS':'FAIL')+' — '+n); if(c)pass++; }
 console.log(`\n${pass}/${results.length} checks passed`);

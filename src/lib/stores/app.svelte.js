@@ -2,13 +2,20 @@
 // later iteration can persist it (TP-15); no persistence behavior added here.
 
 const VALID_TABS = ['home', 'studio', 'library', 'more'];
-const MORE_PANELS = ['voices', 'settings'];
 
-// view/route: current tab + drilled-in ids (null when not in that scope)
-export const route = $state({ tab: 'home', topicId: null, domainId: null, morePanel: 'voices' });
+// view/route: current tab + the drilled-in surface within it.
+// `view` is the surface shown inside the active tab:
+//   home    → 'home' (domain launcher) | 'domain' | 'topic' | 'lesson'
+//   library → 'library' (browse)       | 'topic'  | 'lesson'
+// domainId/topicId/lessonId hold the id for the matching surface (null otherwise).
+export const route = $state({
+  tab: 'home', view: 'home',
+  domainId: null, topicId: null, lessonId: null,
+  morePanel: 'voices',
+});
 
 // generation status. `active` drives the recording dot (any TTS generation,
-// incl. a library draft render). `headerShown` + `label` drive the header
+// incl. a library/lesson draft render). `headerShown` + `label` drive the header
 // "Generating · 0:00" status, which only the Studio generate paths show.
 // progress* drive the Studio progress bar.
 export const gen = $state({
@@ -16,14 +23,17 @@ export const gen = $state({
   progressShown: false, progressIndeterminate: false, progressPct: 0,
 });
 
+function clearDrill() { route.domainId = null; route.topicId = null; route.lessonId = null; }
+
 export function applyHash() {
   let hash = window.location.hash.replace(/^#/, '');
   if (!hash) hash = localStorage.getItem('platen_active_tab') || 'home';
 
+  // legacy short links → More panels
   if (hash === 'voices' || hash === 'settings') {
-    route.topicId = null;
-    route.domainId = null;
+    clearDrill();
     route.tab = 'more';
+    route.view = 'more';
     route.morePanel = hash;
     localStorage.setItem('platen_more_panel', hash);
     localStorage.setItem('platen_active_tab', 'more');
@@ -32,37 +42,39 @@ export function applyHash() {
   }
   const more = hash.match(/^more(?:\/(voices|settings))?$/);
   if (more) {
-    route.topicId = null;
-    route.domainId = null;
+    clearDrill();
     route.tab = 'more';
+    route.view = 'more';
     route.morePanel = more[1] || localStorage.getItem('platen_more_panel') || 'voices';
     localStorage.setItem('platen_more_panel', route.morePanel);
     localStorage.setItem('platen_active_tab', 'more');
     window.scrollTo(0, 0);
     return;
   }
-  // topic drill-in route, e.g. #library/topic/{id}
-  const m = hash.match(/^library\/topic\/(.+)$/);
-  if (m) {
-    route.topicId = decodeURIComponent(m[1]);
-    route.domainId = null;
-    route.tab = 'library';
-    localStorage.setItem('platen_active_tab', 'library');
+
+  // Drill-in surfaces under Home or Library:
+  //   (home|library)/domain/{id} | (home|library)/topic/{id} | (home|library)/lesson/{id}
+  const drill = hash.match(/^(home|library)\/(domain|topic|lesson)\/(.+)$/);
+  if (drill) {
+    const tab = drill[1];
+    const kind = drill[2];
+    const id = decodeURIComponent(drill[3]);
+    clearDrill();
+    // Domains live under Home; route them to the Home tab regardless of prefix.
+    route.tab = kind === 'domain' ? 'home' : tab;
+    route.view = kind;
+    if (kind === 'domain') route.domainId = id;
+    else if (kind === 'topic') route.topicId = id;
+    else route.lessonId = id;
+    localStorage.setItem('platen_active_tab', route.tab);
     window.scrollTo(0, 0);
     return;
   }
-  const d = hash.match(/^library\/domain\/(.+)$/);
-  if (d) {
-    route.topicId = null;
-    route.domainId = decodeURIComponent(d[1]);
-    route.tab = 'library';
-    localStorage.setItem('platen_active_tab', 'library');
-    window.scrollTo(0, 0);
-    return;
-  }
-  route.topicId = null;
-  route.domainId = null;
+
+  // Top-level tabs
+  clearDrill();
   route.tab = VALID_TABS.includes(hash) ? hash : 'home';
+  route.view = route.tab === 'library' ? 'library' : route.tab === 'home' ? 'home' : route.tab;
   localStorage.setItem('platen_active_tab', route.tab);
   window.scrollTo(0, 0);
 }

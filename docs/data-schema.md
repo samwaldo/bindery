@@ -1,6 +1,6 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-15.2.
+This document describes the app's local data contracts as of TP-15.3.
 
 ## Storage Authorities
 
@@ -152,4 +152,5 @@ Exports are backup zips:
   - leaves unfiled lessons unfiled
   - deletes nothing and keeps DB name `platen`
 - The code already uses UUID lesson ids, not TP-11 autoincrement numeric ids.
+- TP-15.3 (content surfaces) is UI-only: no schema change and no DB-version bump (stays v3). New Topic stores its optional description under `topic.syllabus.description`, an already-defined field the context engine reads.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.
