@@ -9,6 +9,7 @@
 
   let audioEl;
   const RATES = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+  const WAVE_BARS = [18, 34, 48, 30, 62, 44, 74, 56, 38, 68, 82, 52, 28, 46, 70, 58, 40, 76, 64, 36, 54, 84, 50, 32];
 
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
   let upMeta = $derived(player.current ? `${player.current.voice} · ${modelShort(player.current.model)} · gen ${player.current.speed}×` : (player.streamMeta || '—'));
@@ -54,7 +55,7 @@
     <button class="up-skip-btn" id="upSkipBackBtn" title="Back 15 seconds" aria-label="Back 15 seconds" onclick={() => skip(-15)}>
       <svg viewBox="0 0 24 24" fill="currentColor">
         <path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
-        <text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text>
+        <text x="12" y="17.5" font-family="Space Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text>
       </svg>
     </button>
     <button class="up-play-btn" id="upPlayBtn" onclick={togglePlay}>
@@ -67,7 +68,7 @@
     <button class="up-skip-btn" id="upSkipForwardBtn" title="Forward 15 seconds" aria-label="Forward 15 seconds" onclick={() => skip(15)}>
       <svg viewBox="0 0 24 24" fill="currentColor">
         <path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/>
-        <text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text>
+        <text x="12" y="17.5" font-family="Space Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text>
       </svg>
     </button>
     <button type="button" class="up-info" id="upInfoArea" title="Tap to expand" onclick={() => player.current && openFullscreen()}>
@@ -75,6 +76,9 @@
       <div class="up-meta" id="upMeta">{upMeta}</div>
     </button>
     <div class="up-scrubber-wrap">
+      <div class="waveform-shell up-waveform" aria-hidden="true">
+        {#each WAVE_BARS as h}<span style={`--h:${h}%`}></span>{/each}
+      </div>
       <input type="range" id="upScrubber" class="up-scrubber" min="0" max={player.duration} step="0.1" value={scrubbing ? scrubValue : player.curTime} oninput={previewScrub} onchange={commitScrub} onpointerup={commitScrub} onpointercancel={() => scrubbing = false} />
       <span class="up-time"><span id="upCurTime">{formatTime(player.curTime)}</span> / <span id="upTotalTime">{formatTime(player.duration)}</span></span>
     </div>
@@ -115,6 +119,9 @@
 
   <div class="fs-controls">
     <div class="fs-scrubber-wrap">
+      <div class="waveform-shell fs-waveform" aria-hidden="true">
+        {#each WAVE_BARS as h}<span style={`--h:${h}%`}></span>{/each}
+      </div>
       <input type="range" id="fsScrubber" class="fs-scrubber" min="0" max={player.duration} step="0.1" value={scrubbing ? scrubValue : player.curTime} oninput={previewScrub} onchange={commitScrub} onpointerup={commitScrub} onpointercancel={() => scrubbing = false} />
       <div class="fs-time">
         <span id="fsCurTime">{formatTime(player.curTime)}</span>
@@ -124,10 +131,10 @@
 
     <div class="fs-transport">
       <button class="fs-transport-btn" id="fsSkipBack30" title="Back 30 seconds" aria-label="Back 30 seconds" onclick={() => skip(-30)}>
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">30</text></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="17.5" font-family="Space Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">30</text></svg>
       </button>
       <button class="fs-transport-btn" id="fsSkipBack15" title="Back 15 seconds" aria-label="Back 15 seconds" onclick={() => skip(-15)}>
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="17.5" font-family="Space Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text></svg>
       </button>
       <button class="fs-play-btn" id="fsPlayBtn" aria-label="Play/pause" onclick={togglePlay}>
         {#if player.playing}
@@ -137,10 +144,10 @@
         {/if}
       </button>
       <button class="fs-transport-btn" id="fsSkipFwd15" title="Forward 15 seconds" aria-label="Forward 15 seconds" onclick={() => skip(15)}>
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="12" y="17.5" font-family="Space Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">15</text></svg>
       </button>
       <button class="fs-transport-btn" id="fsSkipFwd30" title="Forward 30 seconds" aria-label="Forward 30 seconds" onclick={() => skip(30)}>
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="12" y="17.5" font-family="DM Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">30</text></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="12" y="17.5" font-family="Space Mono, monospace" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor">30</text></svg>
       </button>
     </div>
 
