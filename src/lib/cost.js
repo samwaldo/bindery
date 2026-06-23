@@ -33,7 +33,7 @@ export async function logCost(entry) {
 }
 
 // Convenience for the three TTS paths. Uses the app's existing per-char formula.
-export function logTtsCost({ model, chars, lessonId, topicId }) {
+export function logTtsCost({ model, chars, lessonId, topicId, domainId }) {
   const m = MODELS.find(x => x.id === model) || MODELS[0];
   const estimatedCost = (chars / 1000) * m.pricePerKChar;
   return logCost({
@@ -43,5 +43,6 @@ export function logTtsCost({ model, chars, lessonId, topicId }) {
     estimatedCost,
     lessonId: lessonId || null,
     topicId: topicId || null,
+    domainId: domainId || null,
   });
 }
