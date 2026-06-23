@@ -1,5 +1,5 @@
-// IndexedDB v2 data layer. Ported verbatim from platen-tp13_1.html.
-// DB name 'platen' and version 2 are preserved (data-shape identity).
+// IndexedDB v3 data layer. DB name 'platen' is preserved (data-shape
+// identity); v3 adds domains + domain/source-thread backfills.
 
 //=============================================================
 // IDs + RECORD FACTORIES
@@ -13,7 +13,7 @@ export function uuid() {
   return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-// Build a fully-shaped lesson record (schema v2). Audio fields are null until
+// Build a fully-shaped lesson record (schema v3). Audio fields are null until
 // the lesson is rendered/published.
 export function makeLesson(fields = {}) {
   const now = new Date().toISOString();
@@ -23,6 +23,8 @@ export function makeLesson(fields = {}) {
     text: fields.text || '',
     status: fields.status || 'draft', // 'draft' | 'published'
     topicId: fields.topicId !== undefined ? fields.topicId : null,
+    domainId: fields.domainId !== undefined ? fields.domainId : null,
+    sourceThreadId: fields.sourceThreadId !== undefined ? fields.sourceThreadId : null,
     position: fields.position !== undefined ? fields.position : null,
     previousLessonIds: fields.previousLessonIds || [],
     // audio (null when draft)
@@ -65,6 +67,35 @@ export function makeTopic(fields = {}) {
   };
 }
 
+export const DEFAULT_DOMAIN_ID = 'default_domain_general';
+
+export function makeDomain(fields = {}) {
+  const now = new Date().toISOString();
+  return {
+    id: fields.id || uuid(),
+    name: fields.name || 'Untitled domain',
+    seedPrompt: fields.seedPrompt || '',
+    purposeText: fields.purposeText || fields.seedPrompt || '',
+    summary: fields.summary || null,
+    memory: fields.memory || null,
+    folder: fields.folder || null,
+    archivedAt: fields.archivedAt || null,
+    deletedAt: fields.deletedAt || null,
+    createdAt: fields.createdAt || now,
+    updatedAt: fields.updatedAt || now,
+  };
+}
+
+export function makeDefaultDomain(fields = {}) {
+  return makeDomain({
+    id: DEFAULT_DOMAIN_ID,
+    name: 'General',
+    seedPrompt: 'Default home for existing topics.',
+    purposeText: 'Default home for existing topics.',
+    ...fields,
+  });
+}
+
 //=============================================================
 // EXAMPLE CONTENT (seeded on first install)
 //=============================================================
@@ -72,6 +103,7 @@ export const EXAMPLE_TOPIC_ID = 'example_topic_getting_started';
 const EXAMPLE_TOPIC_DATA = {
   id: EXAMPLE_TOPIC_ID,
   name: 'Getting Started with Platen',
+  domainId: DEFAULT_DOMAIN_ID,
 };
 const EXAMPLE_TOPIC_LESSONS = [
   {
@@ -84,7 +116,7 @@ const EXAMPLE_TOPIC_LESSONS = [
     id: 'example_lesson_topics',
     position: 2,
     title: 'Topics and Lessons',
-    text: `A Topic is a place to gather related material into a sequence. Think of it like a mixtape with a theme: "Couch to 5K," "The Korean VC scene," or "Things I keep meaning to understand about coffee." Inside a Topic, each piece of content is a Lesson, and Lessons have positions — lesson one, lesson two, and so on — so they play in a sensible order.\n\nYou can add a Lesson straight from a Topic, and it lands at the end of the list. You can also move a Lesson between your Inbox and any Topic whenever you like; positions are gentle hints, not rigid rules, so moving things around never breaks anything. Anything that isn't filed under a Topic lives in your Inbox — the catch-all for spur-of-the-moment generations. Topics bring order when you want it; the Inbox is always there when you don't.`,
+    text: `A Topic is a place to gather related material into a sequence. Think of it like a mixtape with a theme: "Couch to 5K," "The Korean VC scene," or "Things I keep meaning to understand about coffee." Inside a Topic, each piece of content is a Lesson, and Lessons have positions — lesson one, lesson two, and so on — so they play in a sensible order.\n\nYou can add a Lesson straight from a Topic, and it lands at the end of the list. You can also move a Lesson between Unfiled and any Topic whenever you like; positions are gentle hints, not rigid rules, so moving things around never breaks anything. Anything that isn't filed under a Topic lives in Unfiled — the catch-all for spur-of-the-moment generations. Topics bring order when you want it; Unfiled is always there when you don't.`,
   },
   {
     id: 'example_lesson_voices',
@@ -110,9 +142,10 @@ export async function seedExampleContentIfEmpty() {
   // Only seed when BOTH topics and lessons are empty (true first install).
   const [topics, lessons] = await Promise.all([dbGetAllTopics(), dbGetAllItems()]);
   if (topics.length > 0 || lessons.length > 0) return;
+  await ensureDefaultDomain();
   await dbPutTopic(makeTopic(EXAMPLE_TOPIC_DATA));
   for (const l of EXAMPLE_TOPIC_LESSONS) {
-    await dbPutInto('lessons', makeLesson({ ...l, status: 'draft', topicId: EXAMPLE_TOPIC_ID }));
+    await dbPutInto('lessons', makeLesson({ ...l, status: 'draft', topicId: EXAMPLE_TOPIC_ID, domainId: DEFAULT_DOMAIN_ID }));
   }
   for (const l of EXAMPLE_INBOX_DATA) {
     await dbPutInto('lessons', makeLesson({ ...l, status: 'draft', topicId: null, position: null }));
@@ -130,17 +163,18 @@ export async function clearExampleContent() {
 }
 
 //=============================================================
-// INDEXEDDB (schema v2 — 6 stores, fresh start, no migration)
+// INDEXEDDB (schema v3 — additive migration from TP-14/v2)
 //=============================================================
 let db = null;
 export const DB_NAME = 'platen';
-export const DB_VERSION = 2; // TP-11 was 1; bumping wipes the old `library` store
+export const DB_VERSION = 3; // v3: domains are active; topics/lessons are back-filled
 
 export function openDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = e => {
       const d = e.target.result;
+      const tx = e.target.transaction;
       // Fresh start: drop the TP-11 `library` store outright.
       if (d.objectStoreNames.contains('library')) d.deleteObjectStore('library');
 
@@ -165,7 +199,9 @@ export function openDB() {
       // --- lessons (replaces the old `library`) ---
       if (!d.objectStoreNames.contains('lessons')) {
         const s = d.createObjectStore('lessons', { keyPath: 'id' });
+        s.createIndex('domainId', 'domainId');
         s.createIndex('topicId', 'topicId');
+        s.createIndex('sourceThreadId', 'sourceThreadId');
         s.createIndex('position', 'position');
         s.createIndex('createdAt', 'createdAt');
         s.createIndex('lastPlayedAt', 'lastPlayedAt');
@@ -195,10 +231,50 @@ export function openDB() {
         s.createIndex('domainId', 'domainId');
         s.createIndex('topicId', 'topicId');
       }
+      ensureStoreIndex(tx.objectStore('lessons'), 'domainId', 'domainId');
+      ensureStoreIndex(tx.objectStore('lessons'), 'sourceThreadId', 'sourceThreadId');
+      ensureStoreIndex(tx.objectStore('topics'), 'domainId', 'domainId');
+      migrateToV3(tx);
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
   });
+}
+
+function ensureStoreIndex(store, name, keyPath) {
+  if (!store.indexNames.contains(name)) store.createIndex(name, keyPath);
+}
+
+function migrateToV3(tx) {
+  const domains = tx.objectStore('domains');
+  const topics = tx.objectStore('topics');
+  const lessons = tx.objectStore('lessons');
+  const domainReq = domains.getAll();
+  domainReq.onsuccess = () => {
+    const existingDomains = domainReq.result || [];
+    if (!existingDomains.some(d => d.id === DEFAULT_DOMAIN_ID)) {
+      domains.put(makeDefaultDomain({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
+    }
+    const topicReq = topics.getAll();
+    topicReq.onsuccess = () => {
+      const topicRows = topicReq.result || [];
+      const topicDomain = new Map();
+      for (const topic of topicRows) {
+        if (!topic.domainId) topic.domainId = DEFAULT_DOMAIN_ID;
+        topic.updatedAt = topic.updatedAt || new Date().toISOString();
+        topicDomain.set(topic.id, topic.domainId);
+        topics.put(topic);
+      }
+      const lessonReq = lessons.getAll();
+      lessonReq.onsuccess = () => {
+        for (const lesson of lessonReq.result || []) {
+          if (lesson.sourceThreadId === undefined) lesson.sourceThreadId = null;
+          if (lesson.domainId === undefined) lesson.domainId = lesson.topicId ? (topicDomain.get(lesson.topicId) || DEFAULT_DOMAIN_ID) : null;
+          lessons.put(lesson);
+        }
+      };
+    };
+  };
 }
 
 // Generic store helpers
@@ -259,6 +335,27 @@ export function dbUpdateItem(item) {
 }
 export function dbDeleteItem(id) { return dbDeleteFrom('lessons', id); }
 export function dbClearAll() { return dbClearStore('lessons'); }
+
+// Domain helpers
+export function dbGetAllDomains() { return dbGetAll('domains'); }
+export function dbGetDomain(id) { return dbGetOne('domains', id); }
+export function dbPutDomain(d) {
+  const rec = makeDomain(d);
+  if (!rec.id) rec.id = uuid();
+  if (!rec.createdAt) rec.createdAt = new Date().toISOString();
+  rec.updatedAt = new Date().toISOString();
+  return dbPutInto('domains', rec);
+}
+export function dbDeleteDomain(id) { return dbDeleteFrom('domains', id); }
+export async function ensureDefaultDomain() {
+  const domains = await dbGetAllDomains();
+  let general = domains.find(d => d.id === DEFAULT_DOMAIN_ID) || domains.find(d => d.name === 'General');
+  if (!general) {
+    general = makeDefaultDomain();
+    await dbPutInto('domains', general);
+  }
+  return general;
+}
 
 // Topic helpers
 export function dbGetAllTopics() { return dbGetAll('topics'); }

@@ -2,7 +2,7 @@
   import { route, go } from '../stores/app.svelte.js';
   import {
     dbGetAllItems, dbGetAllTopics, dbUpdateItem, dbDeleteItem,
-    dbDeleteTopic, dbPutTopic, makeTopic,
+    dbDeleteTopic, dbPutTopic, makeTopic, dbGetAllDomains, ensureDefaultDomain,
   } from '../db.js';
   import { player, loadItemIntoPlayer } from '../stores/player.svelte.js';
   import { studio } from '../stores/studio.svelte.js';
@@ -20,14 +20,15 @@
   // --- data ---
   let lessons = $state([]);
   let topics = $state([]);
+  let domains = $state([]);
   async function reload() {
-    lessons = await dbGetAllItems();
-    topics = await dbGetAllTopics();
+    await ensureDefaultDomain();
+    [lessons, topics, domains] = await Promise.all([dbGetAllItems(), dbGetAllTopics(), dbGetAllDomains()]);
   }
   // reload when the Library tab is shown, when the topic drill-in changes, and
   // when a play-mark updates a lesson (so the played indicator refreshes live).
   $effect(() => {
-    route.tab; route.topicId; player.lessonsBump;
+    route.tab; route.topicId; route.domainId; player.lessonsBump;
     if (route.tab === 'library') reload();
   });
 
@@ -41,7 +42,10 @@
   function setSegment(s) { segment = s; localStorage.setItem('platen_library_segment', s); }
 
   let visibleLessons = $derived(lessons.filter(l => !l.archivedAt && !l.deletedAt));
-  let visibleTopics = $derived(topics.filter(t => !t.archivedAt && !t.deletedAt));
+  let visibleDomains = $derived(domains.filter(d => !d.archivedAt && !d.deletedAt));
+  let currentDomain = $derived(route.domainId ? visibleDomains.find(d => d.id === route.domainId) : null);
+  let visibleTopics = $derived(topics.filter(t => !t.archivedAt && !t.deletedAt && (!route.domainId || t.domainId === route.domainId)));
+  let visibleTopicIds = $derived(new Set(visibleTopics.map(t => t.id)));
 
   function applyFilterSort(items) {
     let out = [...items];
@@ -83,12 +87,13 @@
       });
       return l;
     }
-    let base = visibleLessons;
+    let base = route.domainId ? visibleLessons.filter(l => visibleTopicIds.has(l.topicId)) : visibleLessons;
     if (segment === 'inbox') base = base.filter(l => l.topicId == null);
     return applyFilterSort(base);
   });
   let baseCount = $derived.by(() => {
     if (segment === 'inbox') return visibleLessons.filter(l => l.topicId == null).length;
+    if (route.domainId) return visibleLessons.filter(l => visibleTopicIds.has(l.topicId)).length;
     return visibleLessons.length;
   });
 
@@ -276,7 +281,7 @@
       item.audioIsStale = false;
       item.status = 'published';
       await dbUpdateItem(item);
-      logTtsCost({ model: settings.model, chars: text.length, lessonId: item.id, topicId: item.topicId });
+      logTtsCost({ model: settings.model, chars: text.length, lessonId: item.id, topicId: item.topicId, domainId: item.domainId });
       clearInterval(renderTimer);
       expandedItemId = null;
       await reload();
@@ -298,7 +303,7 @@
   }
 
   // --- topic view actions ---
-  function backToLibrary() { setSegment('topics'); go('#library'); }
+  function backToLibrary() { setSegment('topics'); go(route.domainId ? `#library/domain/${encodeURIComponent(route.domainId)}` : '#library'); }
   function deleteTopic() {
     const topicId = route.topicId;
     if (!topicId) return;
@@ -306,14 +311,14 @@
     const name = t ? t.name : 'this topic';
     showModal({
       title: 'Delete this topic?',
-      body: `"${name}" will be deleted. Its lessons will be moved to your Inbox — no audio is lost.`,
+      body: `"${name}" will be deleted. Its lessons will be moved to Unfiled — no audio is lost.`,
       confirmText: 'Delete topic',
       onConfirm: async () => {
         const ls = (await dbGetAllItems()).filter(l => l.topicId === topicId);
-        for (const l of ls) { l.topicId = null; l.position = null; await dbUpdateItem(l); }
+        for (const l of ls) { l.topicId = null; l.domainId = null; l.position = null; await dbUpdateItem(l); }
         await dbDeleteTopic(topicId);
         setSegment('topics');
-        showToast(`Topic deleted · ${ls.length} lesson${ls.length !== 1 ? 's' : ''} moved to Inbox`);
+        showToast(`Topic deleted · ${ls.length} lesson${ls.length !== 1 ? 's' : ''} moved to Unfiled`);
         go('#library');
       },
     });
@@ -329,7 +334,8 @@
   async function createTopic() {
     const name = topicNameValue.trim();
     if (!name) { topicNameInput && topicNameInput.focus(); return; }
-    const topic = makeTopic({ name });
+    const domain = currentDomain || await ensureDefaultDomain();
+    const topic = makeTopic({ name, domainId: domain.id });
     await dbPutTopic(topic);
     closeTopicModal();
     topics = await dbGetAllTopics();
@@ -344,10 +350,11 @@
   function closeMovePicker() { movePickerLesson = null; }
   async function moveLessonTo(lesson, topicId) {
     lesson.topicId = topicId;
+    lesson.domainId = topicId ? (topics.find(t => t.id === topicId)?.domainId || null) : null;
     lesson.position = await computeNextPosition(topicId);
     await dbUpdateItem(lesson);
     closeMovePicker();
-    const target = topicId ? (topics.find(t => t.id === topicId)?.name || 'topic') : 'Inbox';
+    const target = topicId ? (topics.find(t => t.id === topicId)?.name || 'topic') : 'Unfiled';
     await reload();
     showToast(`Moved to ${target}`);
   }
@@ -369,6 +376,17 @@
 {:else}
   <!-- BROWSE CONTROLS -->
   <div id="libBrowseControls">
+    {#if route.domainId}
+      <div class="domain-context-bar">
+        <button type="button" class="topic-back-btn" aria-label="Back to Home" onclick={() => go('#home')}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <div>
+          <div class="cap">Domain</div>
+          <div class="topic-view-name">{currentDomain ? currentDomain.name : 'Domain'}</div>
+        </div>
+      </div>
+    {/if}
     <div class="library-controls">
       <div class="library-search">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
@@ -388,7 +406,7 @@
     </div>
     <div class="library-segments" id="librarySegments">
       <button class="lib-seg" class:active={segment === 'all'} data-segment="all" onclick={() => setSegment('all')}>All</button>
-      <button class="lib-seg" class:active={segment === 'inbox'} data-segment="inbox" onclick={() => setSegment('inbox')}>Inbox</button>
+      <button class="lib-seg" class:active={segment === 'inbox'} data-segment="inbox" onclick={() => setSegment('inbox')}>Unfiled</button>
       <button class="lib-seg" class:active={segment === 'topics'} data-segment="topics" onclick={() => setSegment('topics')}>Topics</button>
     </div>
   </div>
@@ -425,7 +443,7 @@
     {/if}
   {:else if baseCount === 0}
     <div class="lib-empty">
-      <div class="big">Nothing in your {segment === 'inbox' ? 'Inbox' : 'library'} yet</div>
+      <div class="big">Nothing in your {segment === 'inbox' ? 'Unfiled' : 'library'} yet</div>
       <div>Make your first one in <button type="button" class="text-link" onclick={() => go('#studio')}>Studio →</button></div>
     </div>
   {:else if lessonList.length === 0}
@@ -605,7 +623,7 @@
       {#if movePickerLesson}
         {@const inInbox = movePickerLesson.topicId == null}
         <button class="move-picker-item" class:current={inInbox} onclick={() => { if (!inInbox) moveLessonTo(movePickerLesson, null); }}>
-          <span>Inbox</span>{#if inInbox}<span class="tag">current</span>{/if}
+          <span>Unfiled</span>{#if inInbox}<span class="tag">current</span>{/if}
         </button>
         {#each moveTopics as t (t.id)}
           {@const here = movePickerLesson.topicId === t.id}
