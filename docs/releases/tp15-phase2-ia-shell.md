@@ -32,7 +32,7 @@ Phase 2 adds the TP-15 structure underneath the app while keeping TP-14 generati
 
 ## Verification
 
-- `npm test` passed: 64/64 checks.
+- `npm test` passed: 69/69 checks, including an explicit v2→v3 migration fixture.
 - `npm run build` passed.
 - Local browser sanity check passed:
   - App opens on Home.
