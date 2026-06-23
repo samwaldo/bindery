@@ -284,7 +284,7 @@
   <div class="settings-section-title">Default Voice Instructions</div>
   <div class="settings-row">
     <input type="text" id="defaultInstructions" placeholder="e.g. read in a calm, thoughtful tone, like a podcast host" bind:value={defaultInstructions} />
-    <span class="hint">Pre-populates the Studio's voice instructions field on each new session. Only used with gpt-4o-mini-tts.</span>
+    <span class="hint">Pre-populates the Studio's voice instructions field on each new session. Only used with gpt-4o-mini-tts; delivery changes are experimental and can be subtle.</span>
   </div>
 </div>
 
@@ -343,7 +343,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Platen TP-13.2 · Test Press 13.2<br>
+    Platen TP-15.1 · Test Press 15.1<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>
