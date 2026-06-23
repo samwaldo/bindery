@@ -42,9 +42,88 @@ const C = await import('../src/lib/constants.js');
 
 const results = []; const check = (n, c) => results.push([n, !!c]);
 const TEST_DB_VERSION = 3;
-const getAll = s => new Promise(res => { const t = indexedDB.open('platen', TEST_DB_VERSION); t.onsuccess = e => { const r = e.target.result.transaction(s, 'readonly').objectStore(s).getAll(); r.onsuccess = () => res(r.result); }; });
+const getAll = s => new Promise(res => {
+  const t = indexedDB.open('platen', TEST_DB_VERSION);
+  t.onsuccess = e => {
+    const handle = e.target.result;
+    const r = handle.transaction(s, 'readonly').objectStore(s).getAll();
+    r.onsuccess = () => { const rows = r.result; handle.close(); res(rows); };
+  };
+});
+const deletePlatenDb = () => new Promise((resolve, reject) => {
+  const req = indexedDB.deleteDatabase('platen');
+  req.onsuccess = () => resolve();
+  req.onerror = e => reject(e.target.error);
+  req.onblocked = () => reject(new Error('deleteDatabase blocked'));
+});
+const txDone = tx => new Promise((resolve, reject) => {
+  tx.oncomplete = () => resolve();
+  tx.onerror = e => reject(e.target.error);
+  tx.onabort = e => reject(e.target.error || new Error('transaction aborted'));
+});
+async function createLegacyV2Db() {
+  const legacy = await new Promise((resolve, reject) => {
+    const req = indexedDB.open('platen', 2);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      const domains = d.createObjectStore('domains', { keyPath: 'id' });
+      domains.createIndex('name', 'name');
+      domains.createIndex('folder', 'folder');
+      domains.createIndex('updatedAt', 'updatedAt');
+      domains.createIndex('archivedAt', 'archivedAt');
+      domains.createIndex('deletedAt', 'deletedAt');
+      const topics = d.createObjectStore('topics', { keyPath: 'id' });
+      topics.createIndex('domainId', 'domainId');
+      topics.createIndex('name', 'name');
+      topics.createIndex('updatedAt', 'updatedAt');
+      topics.createIndex('archivedAt', 'archivedAt');
+      topics.createIndex('deletedAt', 'deletedAt');
+      const lessons = d.createObjectStore('lessons', { keyPath: 'id' });
+      lessons.createIndex('topicId', 'topicId');
+      lessons.createIndex('position', 'position');
+      lessons.createIndex('createdAt', 'createdAt');
+      lessons.createIndex('lastPlayedAt', 'lastPlayedAt');
+      lessons.createIndex('status', 'status');
+      lessons.createIndex('archivedAt', 'archivedAt');
+      lessons.createIndex('deletedAt', 'deletedAt');
+      const threads = d.createObjectStore('threads', { keyPath: 'id' });
+      threads.createIndex('parentThreadId', 'parentThreadId');
+      threads.createIndex('lastMessageAt', 'lastMessageAt');
+      threads.createIndex('archivedAt', 'archivedAt');
+      threads.createIndex('deletedAt', 'deletedAt');
+      d.createObjectStore('messages', { keyPath: 'id' }).createIndex('threadId', 'threadId');
+      const costLog = d.createObjectStore('costLog', { keyPath: 'id' });
+      costLog.createIndex('timestamp', 'timestamp');
+      costLog.createIndex('operation', 'operation');
+      costLog.createIndex('domainId', 'domainId');
+      costLog.createIndex('topicId', 'topicId');
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error);
+  });
+  const now = new Date().toISOString();
+  const tx = legacy.transaction(['topics', 'lessons'], 'readwrite');
+  tx.objectStore('topics').put({ id: 'legacy_topic', name: 'Legacy Topic', domainId: null, createdAt: now, updatedAt: now });
+  tx.objectStore('lessons').put({ id: 'legacy_lesson_topic', title: 'Legacy Topic Lesson', text: 'topic', status: 'draft', topicId: 'legacy_topic', position: 1, createdAt: now, updatedAt: now });
+  tx.objectStore('lessons').put({ id: 'legacy_lesson_unfiled', title: 'Legacy Unfiled', text: 'loose', status: 'draft', topicId: null, position: null, createdAt: now, updatedAt: now });
+  await txDone(tx);
+  legacy.close();
+}
 
 // ============ DB ============
+await createLegacyV2Db();
+let migratedHandle = await db.openDB();
+let migratedDomains = await getAll('domains');
+let migratedTopics = await getAll('topics');
+let migratedLessons = await getAll('lessons');
+check('migration v2→v3 creates one General domain', migratedDomains.length === 1 && migratedDomains[0].id === db.DEFAULT_DOMAIN_ID);
+check('migration v2→v3 assigns existing topics', migratedTopics.find(t => t.id === 'legacy_topic')?.domainId === db.DEFAULT_DOMAIN_ID);
+check('migration v2→v3 assigns topic lessons', migratedLessons.find(l => l.id === 'legacy_lesson_topic')?.domainId === db.DEFAULT_DOMAIN_ID);
+check('migration v2→v3 keeps unfiled lessons unfiled', migratedLessons.find(l => l.id === 'legacy_lesson_unfiled')?.domainId === null);
+check('migration v2→v3 sourceThreadId null', migratedLessons.every(l => l.sourceThreadId === null));
+migratedHandle.close();
+await deletePlatenDb();
+
 await db.openDB();
 await db.seedExampleContentIfEmpty();
 const idb = indexedDB.open('platen', TEST_DB_VERSION);
