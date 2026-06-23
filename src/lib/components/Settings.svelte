@@ -105,7 +105,7 @@
   }
   async function refreshExampleBtnState() { hasExamples = await hasExampleContent(); }
   // refresh when the Settings tab becomes active (mirrors switchTab → refresh*)
-  $effect(() => { if (route.tab === 'settings') { refreshStorageInfo(); refreshExampleBtnState(); } });
+  $effect(() => { if (route.tab === 'more' && route.morePanel === 'settings') { refreshStorageInfo(); refreshExampleBtnState(); } });
 
   function buildExportAudioName(item) {
     const clean = (item.title || 'untitled')
@@ -193,7 +193,7 @@
       }
       await refreshStorageInfo();
       refreshExampleBtnState();
-      showToast(`Imported ${imported} to Inbox, skipped ${skipped} duplicate${skipped !== 1 ? 's' : ''}`);
+      showToast(`Imported ${imported} to Unfiled, skipped ${skipped} duplicate${skipped !== 1 ? 's' : ''}`);
     } catch (err) {
       showToast('Import failed: ' + err.message);
     } finally {
@@ -204,7 +204,7 @@
   function clearExamples() {
     showModal({
       title: 'Clear example content?',
-      body: 'The "Getting Started" topic and its example lessons (plus the example Inbox items) will be removed. Your own content is untouched.',
+      body: 'The "Getting Started" topic and its example lessons (plus the example Unfiled items) will be removed. Your own content is untouched.',
       confirmText: 'Clear examples', danger: false,
       onConfirm: async () => {
         await clearExampleContent();
@@ -343,7 +343,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Platen TP-15.1 · Test Press 15.1<br>
+    Platen TP-15.2 · Test Press 15.2<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

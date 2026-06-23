@@ -12,7 +12,7 @@
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { getOpenAIKey, getAnthropicKey } from '../keys.js';
   import {
-    dbGetAllItems, dbGetAllTopics, dbAddItem, makeLesson,
+    dbGetAllItems, dbGetAllTopics, dbGetAllDomains, dbAddItem, makeLesson,
   } from '../db.js';
   import {
     player, loadItemIntoPlayer, streamingState, resetStreamingState, onChunkArrivedDuringStream,
@@ -164,16 +164,27 @@
   }
 
   // --- save-to dropdown ---
+  let saveToDomains = $state([]);
   let saveToTopics = $state([]);
   let saveToValue = $state('');
-  async function refreshSaveToDropdown(resetToInbox = false) {
-    saveToTopics = (await dbGetAllTopics())
+  async function refreshSaveToDropdown(resetToUnfiled = false) {
+    const [domains, topics] = await Promise.all([dbGetAllDomains(), dbGetAllTopics()]);
+    saveToDomains = domains
+      .filter(d => !d.archivedAt && !d.deletedAt)
+      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    saveToTopics = topics
       .filter(t => !t.archivedAt && !t.deletedAt)
-      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-    if (resetToInbox) saveToValue = '';
+      .sort((a, b) => {
+        const da = saveToDomains.find(d => d.id === a.domainId)?.name || '';
+        const db = saveToDomains.find(d => d.id === b.domainId)?.name || '';
+        return da.localeCompare(db) || (a.name || '').localeCompare(b.name || '');
+      });
+    if (resetToUnfiled) saveToValue = '';
     else if (saveToValue && !saveToTopics.some(t => t.id === saveToValue)) saveToValue = '';
   }
-  // Studio shown: reset save-to to Inbox each visit, unless arriving via "+ Add lesson".
+  function topicsForDomain(domainId) { return saveToTopics.filter(t => t.domainId === domainId); }
+  function selectedTopic() { return saveToValue ? saveToTopics.find(t => t.id === saveToValue) : null; }
+  // Studio shown: reset save-to to Unfiled each visit, unless arriving via "+ Add lesson".
   $effect(() => {
     if (route.tab === 'studio') {
       refreshSaveToDropdown(true).then(() => {
@@ -189,7 +200,12 @@
   let draftAiErr = $state('');
   let draftAiKeyErr = $state(false);
   let draftAiWorking = $state(false);
-  let draftAiContext = $derived(saveToValue ? `Will use context from ${saveToTopics.find(t => t.id === saveToValue)?.name || 'this topic'}.` : 'Clean draft — no topic context.');
+  let draftAiContext = $derived.by(() => {
+    const topic = selectedTopic();
+    if (!topic) return 'Clean draft — no topic context.';
+    const domain = saveToDomains.find(d => d.id === topic.domainId);
+    return `Will use context from ${domain ? domain.name + ' / ' : ''}${topic.name || 'this topic'}.`;
+  });
   function toggleDraftAi() { draftAiOpen = !draftAiOpen; if (draftAiOpen) { draftAiErr = ''; draftAiKeyErr = false; } }
   async function draftAiGo() {
     const prompt = draftAiPrompt.trim();
@@ -263,6 +279,7 @@
     if (!text) { showError('Paste some text first.'); return; }
     hideError();
     const saveToTopicId = saveToValue || null;
+    const saveToDomainId = selectedTopic()?.domainId || null;
     if (autoTitle && !studio.title.trim()) await generateTitleFromText();
 
     genMode = 'gen';
@@ -285,13 +302,13 @@
       const titleStr = studio.title.trim() || extractTitle(text) || 'Untitled';
       const position = await computeNextPosition(saveToTopicId);
       const item = makeLesson({
-        title: titleStr, text, status: 'published', topicId: saveToTopicId, position,
+        title: titleStr, text, status: 'published', topicId: saveToTopicId, domainId: saveToDomainId, sourceThreadId: null, position,
         audioBlob: blob, voice: studio.voice, model: studio.model, speed: studio.speed,
         instructions: studio.instructions.trim(), durationSeconds: duration, generationSeconds: totalSec,
         fileSizeBytes: blob.size, audioRenderedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
       });
       await dbAddItem(item);
-      logTtsCost({ model: studio.model, chars: text.length, lessonId: item.id, topicId: saveToTopicId });
+      logTtsCost({ model: studio.model, chars: text.length, lessonId: item.id, topicId: saveToTopicId, domainId: saveToDomainId });
       // only auto-load into player if nothing is currently playing
       const el = player.audioEl;
       if (!el || el.paused || !player.current) loadItemIntoPlayer(item);
@@ -319,6 +336,7 @@
     if (!text) { showError('Paste some text first.'); return; }
     hideError();
     const saveToTopicId = saveToValue || null;
+    const saveToDomainId = selectedTopic()?.domainId || null;
     if (autoTitle && !studio.title.trim()) await generateTitleFromText();
 
     const el = player.audioEl;
@@ -368,13 +386,13 @@
       const duration = await measureDuration(fullBlob);
       const position = await computeNextPosition(saveToTopicId);
       const item = makeLesson({
-        title: titleStr, text, status: 'published', topicId: saveToTopicId, position,
+        title: titleStr, text, status: 'published', topicId: saveToTopicId, domainId: saveToDomainId, sourceThreadId: null, position,
         audioBlob: fullBlob, voice: voiceUsed, model: modelUsed, speed: speedUsed,
         instructions: instructionsUsed, durationSeconds: duration, generationSeconds: totalSec,
         fileSizeBytes: fullBlob.size, audioRenderedAt: new Date().toISOString(), createdAt: genStartedAt,
       });
       await dbAddItem(item);
-      logTtsCost({ model: modelUsed, chars: text.length, lessonId: item.id, topicId: saveToTopicId });
+      logTtsCost({ model: modelUsed, chars: text.length, lessonId: item.id, topicId: saveToTopicId, domainId: saveToDomainId });
       streamingState.finalUrl = URL.createObjectURL(fullBlob);
       streamingState.finalItem = item;
       if (streamingState.active && streamingState.waitingForNext) {
@@ -556,8 +574,15 @@
   <div class="save-to-row">
     <label class="cap" for="saveToSelect">Save to:</label>
     <select id="saveToSelect" bind:value={saveToValue}>
-      <option value="">Inbox</option>
-      {#each saveToTopics as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+      <option value="">Unfiled</option>
+      {#each saveToDomains as d (d.id)}
+        {@const domainTopics = topicsForDomain(d.id)}
+        {#if domainTopics.length}
+          <optgroup label={d.name}>
+            {#each domainTopics as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+          </optgroup>
+        {/if}
+      {/each}
     </select>
   </div>
 

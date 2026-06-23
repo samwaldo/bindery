@@ -1221,10 +1221,12 @@
     --mono: 'Space Mono', ui-monospace, monospace;
   }
 
+  #tab-home { --zone: var(--cyan); --zone-soft: rgba(20, 151, 179, 0.14); }
   #tab-studio { --zone: var(--vermilion); --zone-soft: rgba(217, 67, 28, 0.14); }
   #tab-library { --zone: var(--cyan); --zone-soft: rgba(20, 151, 179, 0.14); }
   #tab-voices { --zone: var(--ink); --zone-soft: rgba(26, 23, 20, 0.12); }
   #tab-settings { --zone: var(--slate); --zone-soft: rgba(91, 86, 78, 0.13); }
+  #tab-more { --zone: var(--slate); --zone-soft: rgba(91, 86, 78, 0.13); }
 
   html, body {
     background:
@@ -1306,7 +1308,14 @@
     font-weight: 700;
     text-transform: uppercase;
   }
-  .tag, .badge { color: var(--slate); }
+  .tag { color: var(--slate); }
+  .badge {
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    padding: 4px 8px;
+    background: var(--yellow);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
   .dot {
     width: 13px;
     height: 13px;
@@ -1349,6 +1358,9 @@
   }
 
   .studio-header,
+  .home-hero,
+  .domain-card,
+  .more-header,
   .field,
   .settings-section,
   .profile-card,
@@ -1370,6 +1382,124 @@
     justify-content: space-between;
     padding: 12px 14px;
     margin-bottom: 0;
+  }
+  .home-hero,
+  .more-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    padding: 18px;
+  }
+  .home-hero h2,
+  .more-header h2 {
+    color: var(--ink);
+    font-family: var(--ui);
+    font-size: 28px;
+    line-height: 1.05;
+    margin-top: 8px;
+    text-transform: uppercase;
+  }
+  .home-hero p {
+    color: var(--slate);
+    font-family: var(--read);
+    font-size: 16px;
+    line-height: 1.45;
+    max-width: 580px;
+    margin-top: 10px;
+  }
+  .home-quick-btn,
+  .more-switch button {
+    background: #fffdf4;
+    border: var(--contour);
+    border-radius: 2px;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-weight: 700;
+    padding: 11px 14px;
+    box-shadow: 4px 4px 0 var(--ink);
+    white-space: nowrap;
+  }
+  .home-quick-btn:hover,
+  .more-switch button:hover,
+  .more-switch button.active {
+    background: var(--yellow);
+  }
+  .domain-launcher {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+  }
+  .domain-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+  .domain-card:hover {
+    background: #fffdf4;
+    transform: translate(2px, 2px);
+    box-shadow: 6px 6px 0 var(--cyan);
+  }
+  .domain-stamp {
+    min-width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    background: var(--cyan);
+    color: #fffdf4;
+  }
+  .domain-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .domain-card-name {
+    font-family: var(--ui);
+    font-size: 19px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .domain-card-meta,
+  .domain-card-seed {
+    color: var(--slate);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .more-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .more-switch {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .more-panel {
+    display: none;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .more-panel.active {
+    display: flex;
+  }
+  .domain-context-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg);
+    border: var(--contour);
+    border-radius: 3px;
+    box-shadow: 6px 6px 0 var(--cyan);
+    padding: 14px;
+    margin-bottom: 18px;
   }
   .studio-header::before {
     content: "Studio / Generate";

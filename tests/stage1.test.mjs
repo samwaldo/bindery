@@ -41,29 +41,38 @@ const engine = await import('../src/lib/engine.js');
 const C = await import('../src/lib/constants.js');
 
 const results = []; const check = (n, c) => results.push([n, !!c]);
-const getAll = s => new Promise(res => { const t = indexedDB.open('platen', 2); t.onsuccess = e => { const r = e.target.result.transaction(s, 'readonly').objectStore(s).getAll(); r.onsuccess = () => res(r.result); }; });
+const TEST_DB_VERSION = 3;
+const getAll = s => new Promise(res => { const t = indexedDB.open('platen', TEST_DB_VERSION); t.onsuccess = e => { const r = e.target.result.transaction(s, 'readonly').objectStore(s).getAll(); r.onsuccess = () => res(r.result); }; });
 
 // ============ DB ============
 await db.openDB();
 await db.seedExampleContentIfEmpty();
-const idb = indexedDB.open('platen', 2);
+const idb = indexedDB.open('platen', TEST_DB_VERSION);
 const dbh = await new Promise(r => { idb.onsuccess = e => r(e.target.result); });
 const stores = [...dbh.objectStoreNames].sort();
+check('DB version is 3', db.DB_VERSION === 3);
 check('6 stores', stores.length === 6 && ['costLog','domains','lessons','messages','threads','topics'].every(s => stores.includes(s)));
 const li = [...dbh.transaction('lessons','readonly').objectStore('lessons').indexNames].sort();
-check('lessons indexes', ['archivedAt','createdAt','deletedAt','lastPlayedAt','position','status','topicId'].every(x => li.includes(x)));
-let lessons = await getAll('lessons'); let topics = await getAll('topics');
+check('lessons indexes', ['archivedAt','createdAt','deletedAt','domainId','lastPlayedAt','position','sourceThreadId','status','topicId'].every(x => li.includes(x)));
+let lessons = await getAll('lessons'); let topics = await getAll('topics'); let domains = await getAll('domains');
+check('seed: default General domain', domains.length === 1 && domains[0].id === db.DEFAULT_DOMAIN_ID && domains[0].name === 'General');
 check('seed: 1 topic', topics.length === 1 && topics[0].id === db.EXAMPLE_TOPIC_ID);
+check('seed: topic assigned to General', topics[0].domainId === db.DEFAULT_DOMAIN_ID);
 check('seed: 5 lessons', lessons.length === 5);
+check('seed: lesson sourceThreadId null', lessons.every(l => l.sourceThreadId === null));
+check('seed: topic lessons assigned to General', lessons.filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID).every(l=>l.domainId===db.DEFAULT_DOMAIN_ID));
+check('seed: 2 unfiled with null domainId', lessons.filter(l=>l.topicId==null).every(l=>l.domainId===null));
 check('seed: all draft', lessons.every(l => l.status === 'draft'));
 check('seed: 3 topic positions 1,2,3', JSON.stringify(lessons.filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID).map(l=>l.position).sort())==='[1,2,3]');
 check('seed: 2 inbox (topicId null)', lessons.filter(l=>l.topicId==null).length===2);
 check('seed: text field, no sourceText', lessons.every(l=>typeof l.text==='string'&&l.sourceText===undefined));
 // factories
 const L = db.makeLesson({ title:'T', text:'x' });
-check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&typeof L.id==='string');
+check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&L.domainId===null&&L.sourceThreadId===null&&typeof L.id==='string');
 const T = db.makeTopic({ name:'N' });
 check('makeTopic defaults', T.domainId===null&&T.summary===null&&typeof T.id==='string');
+const D = db.makeDomain({ name:'D' });
+check('makeDomain defaults', D.name==='D'&&D.summary===null&&typeof D.id==='string');
 // CRUD round-trips
 const lid = await db.dbAddItem(db.makeLesson({ title:'RT', text:'round' }));
 const got = await db.dbGetItem(lid);
@@ -76,6 +85,10 @@ const tid = await db.dbPutTopic(db.makeTopic({ name:'TopicRT' }));
 check('topic put+get', (await db.dbGetTopic(tid)).name==='TopicRT');
 await db.dbDeleteTopic(tid);
 check('topic delete', (await db.dbGetTopic(tid))===null);
+const didRt = await db.dbPutDomain(db.makeDomain({ name:'DomainRT' }));
+check('domain put+get', (await db.dbGetDomain(didRt)).name==='DomainRT');
+await db.dbDeleteDomain(didRt);
+check('domain delete', (await db.dbGetDomain(didRt))===null);
 // example helpers
 check('hasExampleContent true', await db.hasExampleContent());
 await db.clearExampleContent();

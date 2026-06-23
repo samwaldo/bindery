@@ -1,11 +1,11 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-14 hardening and the planned learning-engine shape.
+This document describes the app's local data contracts as of TP-15.2.
 
 ## Storage Authorities
 
 - IndexedDB database: `platen`
-- Current IndexedDB version: `2`
+- Current IndexedDB version: `3`
 - localStorage keys keep the `platen_*` prefix for compatibility.
 - API keys are stored locally in this browser only:
   - OpenAI: `platen_apikey`
@@ -17,15 +17,17 @@ Do not rename persisted keys or bump the DB version without a migration plan.
 
 ### `domains`
 
-Purpose: future domain containers with shared memory.
+Purpose: active top-level learning containers with shared memory.
 
-Current fields used/planned:
+Current fields:
 
 - `id`: string UUID
 - `name`: string
+- `seedPrompt`: initial user prompt or empty string
 - `folder`: optional string
 - `purposeText`: optional string
-- `summary`: optional string
+- `summary`: string or null
+- `memory`: string or null
 - `archivedAt`, `deletedAt`: optional timestamps
 - `createdAt`, `updatedAt`: ISO timestamps
 
@@ -58,6 +60,8 @@ Current fields:
 - `text`: string. This is the current source text field. Do not use old `sourceText` in new code.
 - `status`: `draft` or `published`
 - `topicId`: string or null
+- `domainId`: string or null. Topic lessons mirror their topic's domain; unfiled lessons remain null.
+- `sourceThreadId`: string or null. Present for TP-16 source conversations; null in TP-15.
 - `position`: number or null
 - `previousLessonIds`: array
 - `audioBlob`: Blob or null
@@ -71,7 +75,7 @@ Current fields:
 - `archivedAt`, `deletedAt`: optional timestamps
 - `createdAt`, `updatedAt`: ISO timestamps
 
-Indexes: `topicId`, `position`, `createdAt`, `lastPlayedAt`, `status`, `archivedAt`, `deletedAt`.
+Indexes: `domainId`, `topicId`, `sourceThreadId`, `position`, `createdAt`, `lastPlayedAt`, `status`, `archivedAt`, `deletedAt`.
 
 ### `threads`
 
@@ -135,10 +139,17 @@ Exports are backup zips:
 - `manifest.items[].audioFile` points to the audio path.
 - Newer exports use readable audio filenames plus a short id for uniqueness.
 - Imports must continue to support older UUID-only filenames.
-- Current import intentionally lands lessons in Inbox and does not restore topic structure.
+- Current import intentionally lands lessons in Unfiled and does not restore topic structure.
 
 ## Migration Notes
 
 - TP-14 did not bump DB version.
+- TP-15.2 bumps v2 to v3 additively:
+  - creates/activates the `domains` store
+  - creates one default domain, `General` (`default_domain_general`)
+  - assigns existing topics to `General`
+  - adds `domainId` and `sourceThreadId` to lessons
+  - leaves unfiled lessons unfiled
+  - deletes nothing and keeps DB name `platen`
 - The code already uses UUID lesson ids, not TP-11 autoincrement numeric ids.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.
