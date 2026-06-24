@@ -1,12 +1,21 @@
-const AUTO_TITLE_KEY = 'platen_auto_title_default';
+export const AUTO_TITLE_KEY = 'platen_auto_title_default';
+
+export function readAutoTitleDefault() {
+  return localStorage.getItem(AUTO_TITLE_KEY) === 'true';
+}
 
 export const autoTitleSetting = $state({
-  defaultOn: localStorage.getItem(AUTO_TITLE_KEY) === 'true',
+  defaultOn: readAutoTitleDefault(),
 });
 
 export function setAutoTitleDefault(value) {
   autoTitleSetting.defaultOn = !!value;
   localStorage.setItem(AUTO_TITLE_KEY, String(autoTitleSetting.defaultOn));
+}
+
+export function refreshAutoTitleDefault() {
+  autoTitleSetting.defaultOn = readAutoTitleDefault();
+  return autoTitleSetting.defaultOn;
 }
 
 // Studio screen state, shared so Library ("Send to Studio", "+ Add lesson")

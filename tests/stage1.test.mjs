@@ -223,6 +223,8 @@ ttsCalls=[]; const buf = await api.ttsGenerate({ apiKey:'sk-k', model:'gpt-4o-mi
 check('ttsGenerate returns ArrayBuffer', buf instanceof ArrayBuffer);
 check('ttsGenerate body shape + instructions', ttsCalls[0].body.model==='gpt-4o-mini-tts'&&ttsCalls[0].body.voice==='nova'&&ttsCalls[0].body.response_format==='mp3'&&ttsCalls[0].body.instructions==='calm');
 check('ttsGenerate auth header', ttsCalls[0].headers['Authorization']==='Bearer sk-k');
+ttsCalls=[]; await api.ttsGenerate({ apiKey:'sk-k', model:'tts-1', voice:'nova', input:'hi', speed:1.0, instructions:'calm' });
+check('ttsGenerate omits instructions for non-mini models', ttsCalls[0].body.instructions === undefined);
 
 // ============ COST ============
 await cost.logCost({ operation:'lesson_text', model:'claude-sonnet-4-6', inputTokens:5, outputTokens:7, estimatedCost:0.001, topicId:'t1' });

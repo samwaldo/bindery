@@ -1,7 +1,7 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
   import { gen } from '../stores/app.svelte.js';
-  import { studio, autoTitleSetting } from '../stores/studio.svelte.js';
+  import { studio, autoTitleSetting, refreshAutoTitleDefault } from '../stores/studio.svelte.js';
   import { keyState } from '../stores/keys.svelte.js';
   import { voiceProfiles, pinnedVoices } from '../stores/profiles.svelte.js';
   import { VOICES, MODELS, CHARS_PER_MINUTE } from '../constants.js';
@@ -38,6 +38,15 @@
   $effect(() => {
     if (!autoTitleUserOverride && !studio.title.trim()) autoTitle = autoTitleSetting.defaultOn;
   });
+
+  function syncAutoTitleFromDefault() {
+    autoTitle = refreshAutoTitleDefault();
+    autoTitleUserOverride = false;
+  }
+
+  function goSettings() {
+    go('#more/settings');
+  }
 
   function buildFilename(title, dateOverride) {
     const cleanTitle = sanitizeForFilesystem(title) || 'untitled';
@@ -187,6 +196,7 @@
   // Studio shown: reset save-to to Unfiled each visit, unless arriving via "+ Add lesson".
   $effect(() => {
     if (route.tab === 'studio') {
+      if (!autoTitleUserOverride && !studio.title.trim()) syncAutoTitleFromDefault();
       refreshSaveToDropdown(true).then(() => {
         if (studio.pendingSaveToTopic) { saveToValue = studio.pendingSaveToTopic; studio.pendingSaveToTopic = null; }
       });
@@ -251,8 +261,7 @@
     studio.title = '';
     studio.text = '';
     studio.instructions = localStorage.getItem('platen_default_instructions') || '';
-    autoTitleUserOverride = false;
-    autoTitle = autoTitleSetting.defaultOn;
+    syncAutoTitleFromDefault();
     hideError();
   }
   async function newSession() {
@@ -439,7 +448,7 @@
   </div>
 
   <div class="key-banner" class:shown={!keyState.openaiStored} id="keyBanner">
-    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={() => go('#settings')}>Add one in Settings</button>.
+    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={goSettings}>Add one in Settings</button>.
   </div>
 
   <!-- Title -->
@@ -487,7 +496,7 @@
       </div>
       <div class="draft-ai-context" id="draftAiContext">{draftAiContext}</div>
       {#if draftAiKeyErr}
-        <div class="draft-ai-err" style="display:block;">No Anthropic API key set. <button type="button" class="text-link" onclick={() => go('#settings')}>Add one in Settings</button>.</div>
+        <div class="draft-ai-err" style="display:block;">No Anthropic API key set. <button type="button" class="text-link" onclick={goSettings}>Add one in Settings</button>.</div>
       {:else if draftAiErr}
         <div class="draft-ai-err" style="display:block;">{draftAiErr}</div>
       {/if}
