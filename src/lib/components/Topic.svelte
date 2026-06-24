@@ -5,6 +5,7 @@
   } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { studio } from '../stores/studio.svelte.js';
+  import { openChat } from '../stores/chat.svelte.js';
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { orderLessons, lessonsInTopic, topicStats } from '../stats.js';
   import { formatTime } from '../format.js';
@@ -95,6 +96,14 @@
     <div class="stat"><span class="stat-num">{stats.played}</span><span class="stat-label">played</span></div>
     {#if stats.drafts > 0}<div class="stat"><span class="stat-num">{stats.drafts}</span><span class="stat-label">draft{stats.drafts !== 1 ? 's' : ''}</span></div>{/if}
     {#if stats.listeningSeconds > 0}<div class="stat"><span class="stat-num">{formatTime(stats.listeningSeconds)}</span><span class="stat-label">audio</span></div>{/if}
+  </div>
+
+  <div class="topic-chat-callout">
+    <div>
+      <div class="cap">Conversation</div>
+      <p>Ask questions inside this topic. Replies use the topic, domain memory, this thread, and recent messages.</p>
+    </div>
+    <button type="button" class="surface-add-btn" onclick={() => openChat('contextual')}>Open chat</button>
   </div>
 
   <div class="lesson-list">

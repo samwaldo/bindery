@@ -2,6 +2,7 @@
   import { route, go } from '../stores/app.svelte.js';
   import { dbGetAllDomains, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
+  import { openChat } from '../stores/chat.svelte.js';
   import { domainStats } from '../stats.js';
   import Domain from './Domain.svelte';
   import Topic from './Topic.svelte';
@@ -41,7 +42,10 @@
       <h2>Choose a domain</h2>
       <p>Domains are your top-level shelves. Open one to see its topics and lessons, or start a new one.</p>
     </div>
-    <button type="button" class="home-quick-btn" onclick={() => go('#studio')}>Open Studio</button>
+    <div class="home-hero-actions">
+      <button type="button" class="home-quick-btn" onclick={() => openChat('oneoff')}>Ask anything</button>
+      <button type="button" class="home-quick-btn secondary" onclick={() => go('#studio')}>Open Studio</button>
+    </div>
   </section>
 
   <section class="domain-launcher" aria-label="Domains">

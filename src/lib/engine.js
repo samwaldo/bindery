@@ -284,6 +284,34 @@ export async function generateDomainSummary(domainId) {
   return summary;
 }
 
+export async function generateChatReply({ threadId, topicId = null, domainId = null, userPrompt = null }) {
+  const composed = await composeContext({
+    operation: 'chat',
+    topicId,
+    domainId,
+    threadId,
+    userPrompt,
+    contextMode: topicId || domainId ? 'universal' : 'clean',
+  });
+  const { text, usage } = await callClaude({
+    model: composed.model,
+    system: composed.system,
+    messages: composed.messages,
+    maxTokens: 2048,
+  });
+  await logCost({
+    operation: 'chat',
+    model: composed.model,
+    inputTokens: usage.input_tokens,
+    outputTokens: usage.output_tokens,
+    estimatedCost: claudeCost(composed.model, usage.input_tokens, usage.output_tokens),
+    threadId,
+    topicId: topicId || null,
+    domainId: domainId || null,
+  });
+  return (text || '').trim();
+}
+
 // --- Dev hook: console-testable handles for the dormant pieces.
 //     Guarded so the module imports cleanly under Node (no window). ---
 export function installDevHooks() {
@@ -291,7 +319,7 @@ export function installDevHooks() {
   window.platenDev = {
     callClaude, composeContext,
     generateLessonText, generateLessonSummary,
-    generateThreadSummary, generateTopicSummary, generateDomainSummary,
+    generateThreadSummary, generateTopicSummary, generateDomainSummary, generateChatReply,
     logCost,
     dumpCostLog: async () => { const rows = await dbGetAll('costLog'); console.table(rows); return rows; },
   };
