@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-15.4 is merged to `main`. The app is now a Svelte + Vite Bindery surface with the Domain -> Topic -> Lesson structure and the Defaced Grid skin in place. TP-16 is the next product chapter: conversation, promotion, and source links.
+TP-16.1 is the current build target. The app is now a Svelte + Vite Bindery surface with the Domain -> Topic -> Lesson structure, the Defaced Grid skin, and the first persistent chat foundation in place. TP-16.2 is the next product slice: promote-to-lesson and source links.
 
 Shipped foundations:
 
@@ -29,7 +29,8 @@ Shipped foundations:
 - Claude-based drafting/context engine and OpenAI TTS generation.
 - Netlify production deploy from `main`.
 - Additive domain `plate` field and plate-owned TP-15.4 surfaces.
-- Lesson detail source-conversation slot is present but inert until TP-16.
+- Persistent topic/one-off chat foundation using the existing v3 `threads` and `messages` stores.
+- Lesson detail source-conversation slot is present but inert until TP-16.2.
 
 ## Near-Term Sequence
 

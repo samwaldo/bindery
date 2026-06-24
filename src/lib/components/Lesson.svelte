@@ -340,10 +340,10 @@
     </div>
   {/if}
 
-  <!-- Source conversation: present but inert until TP-16 -->
+  <!-- Source conversation: present but inert until TP-16.2 promote/source-link work. -->
   <div class="source-slot hatch" aria-disabled="true">
-    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">TP-16</span></div>
-    <div class="source-slot-body">{item.sourceThreadId ? 'Linked conversation' : 'Lessons promoted from a chat will link back to their conversation here. Arrives in TP-16.'}</div>
+    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">TP-16.2</span></div>
+    <div class="source-slot-body">{item.sourceThreadId ? 'Linked conversation' : 'Lessons promoted from a chat will link back to their conversation here. Promote lands in TP-16.2.'}</div>
   </div>
 
   <div class="lesson-actions-bar">

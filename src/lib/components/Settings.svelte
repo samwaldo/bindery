@@ -359,7 +359,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Platen TP-15.4 · Test Press 15.4<br>
+    Platen TP-16.1 · Test Press 16.1<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

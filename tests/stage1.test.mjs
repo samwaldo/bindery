@@ -38,6 +38,7 @@ const keys = await import('../src/lib/keys.js');
 const api = await import('../src/lib/api.js');
 const cost = await import('../src/lib/cost.js');
 const engine = await import('../src/lib/engine.js');
+const chat = await import('../src/lib/chat.js');
 const C = await import('../src/lib/constants.js');
 const stats = await import('../src/lib/stats.js');
 
@@ -290,6 +291,38 @@ check('dormant model routing: thread/topic=Haiku, domain=Sonnet',
   cl.some(e=>e.operation==='summary_thread'&&e.model===C.CLAUDE_MODELS.haiku) &&
   cl.some(e=>e.operation==='summary_topic'&&e.model===C.CLAUDE_MODELS.haiku) &&
   cl.some(e=>e.operation==='summary_domain'&&e.model===C.CLAUDE_MODELS.sonnet));
+
+// chat context: domain memory + topic summary + thread summary + capped recent messages
+await db.dbPutInto('domains', { id:'dc', name:'Chat Domain', purposeText:'chat p', summary:'domain memory marker', createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+await db.dbPutTopic(db.makeTopic({ id:'tc', name:'Chat Topic', domainId:'dc', summary:'topic summary marker' }));
+await db.dbPutInto('threads', chat.makeThread({ id:'th_chat', name:'Context Chat', attachedTo:{type:'topic',id:'tc'}, summary:'thread memory marker', createdAt:'2026-01-01T00:00:00.000Z', updatedAt:'2026-01-01T00:00:00.000Z' }));
+for (let i=0; i<12; i++) {
+  await db.dbPutInto('messages', chat.makeMessage({
+    id:`chat_msg_${i}`,
+    threadId:'th_chat',
+    role:i % 2 ? 'assistant' : 'user',
+    content:`chat message ${i}`,
+    createdAt:`2026-01-01T00:00:${String(i).padStart(2,'0')}.000Z`,
+  }));
+}
+const cChat = await engine.composeContext({ operation:'chat', topicId:'tc', domainId:null, threadId:'th_chat', contextMode:'universal' });
+check('chat context injects domain memory', /domain memory marker/.test(cChat.system));
+check('chat context injects topic summary', /Current topic "Chat Topic": topic summary marker/.test(cChat.system));
+check('chat context injects thread summary', /Earlier in this conversation: thread memory marker/.test(cChat.system));
+check('chat context caps recent messages at 10', cChat.messages.length===10 && cChat.messages[0].content==='chat message 2' && cChat.messages[9].content==='chat message 11');
+check('chat context routes to Sonnet', cChat.model===C.CLAUDE_MODELS.sonnet);
+const cOneoff = await engine.composeContext({ operation:'chat', topicId:null, domainId:null, threadId:null, userPrompt:'clean ask', contextMode:'universal' });
+check('one-off chat context stays clean', !/domain memory marker|topic summary marker|thread memory marker/.test(cOneoff.system) && cOneoff.messages.length===1 && cOneoff.messages[0].content==='clean ask');
+
+anthCalls=[];
+anthReply=()=>({content:[{type:'text',text:'one-off answer'}],usage:{input_tokens:12,output_tokens:18}});
+const sentChat = await chat.sendChatMessage({ content:'one off please' });
+const sentMsgs = await chat.getMessagesForThread(sentChat.thread.id);
+check('chat service creates one-off attachedTo null', sentChat.thread.attachedTo===null);
+check('chat service persists user+assistant messages', sentMsgs.length===2 && sentMsgs[0].role==='user' && sentMsgs[1].content==='one-off answer');
+check('chat service calls Sonnet through engine context', anthCalls[0].body.model===C.CLAUDE_MODELS.sonnet && anthCalls[0].body.messages.at(-1).content==='one off please');
+cl = await getAll('costLog');
+check('costLog chat w/ sonnet', cl.some(e=>e.operation==='chat'&&e.model===C.CLAUDE_MODELS.sonnet&&e.threadId===sentChat.thread.id));
 
 // ============ STATS (pure helpers for Domain/Topic/Lesson surfaces) ============
 const Sdomain = 'dom_s';
