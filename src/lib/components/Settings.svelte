@@ -15,6 +15,7 @@
   import { player } from '../stores/player.svelte.js';
   import { route, go } from '../stores/app.svelte.js';
   import { autoTitleSetting, setAutoTitleDefault } from '../stores/studio.svelte.js';
+  import VoiceGrid from './VoiceGrid.svelte';
 
   // --- OpenAI key (bound to live field; storage synced per TP-13.1 coherence) ---
   let openaiSaved = $state(!!getStoredOpenAIKey());
@@ -80,6 +81,12 @@
   );
 
   // --- simple localStorage-backed settings ---
+  let defaultVoice = $state(localStorage.getItem('platen_last_voice') || 'nova');
+  function onDefaultVoiceChange(id) {
+    defaultVoice = id;
+    localStorage.setItem('platen_last_voice', id);
+  }
+
   let defaultInstructions = $state(localStorage.getItem('platen_default_instructions') || '');
   $effect(() => { localStorage.setItem('platen_default_instructions', defaultInstructions); });
 
@@ -279,6 +286,15 @@
   </div>
 </div>
 
+<!-- Default Reading Voice -->
+<div class="settings-section">
+  <div class="settings-section-title">Default Reading Voice</div>
+  <div class="settings-row">
+    <VoiceGrid bind:value={defaultVoice} label="Default reading voice" compact={true} onChange={onDefaultVoiceChange} />
+    <span class="hint">Used by fresh Studio sessions unless a more recent voice/profile choice is already stored.</span>
+  </div>
+</div>
+
 <!-- Default Voice Instructions -->
 <div class="settings-section">
   <div class="settings-section-title">Default Voice Instructions</div>
@@ -343,7 +359,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Platen TP-15.3.1 · Test Press 15.3.1<br>
+    Platen TP-15.4 · Test Press 15.4<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

@@ -118,6 +118,7 @@ let migratedDomains = await getAll('domains');
 let migratedTopics = await getAll('topics');
 let migratedLessons = await getAll('lessons');
 check('migration v2→v3 creates one General domain', migratedDomains.length === 1 && migratedDomains[0].id === db.DEFAULT_DOMAIN_ID);
+check('migration v2→v3 backfills General plate', migratedDomains[0].plate === 'cyan');
 check('migration v2→v3 assigns existing topics', migratedTopics.find(t => t.id === 'legacy_topic')?.domainId === db.DEFAULT_DOMAIN_ID);
 check('migration v2→v3 assigns topic lessons', migratedLessons.find(l => l.id === 'legacy_lesson_topic')?.domainId === db.DEFAULT_DOMAIN_ID);
 check('migration v2→v3 keeps unfiled lessons unfiled', migratedLessons.find(l => l.id === 'legacy_lesson_unfiled')?.domainId === null);
@@ -136,6 +137,7 @@ const li = [...dbh.transaction('lessons','readonly').objectStore('lessons').inde
 check('lessons indexes', ['archivedAt','createdAt','deletedAt','domainId','lastPlayedAt','position','sourceThreadId','status','topicId'].every(x => li.includes(x)));
 let lessons = await getAll('lessons'); let topics = await getAll('topics'); let domains = await getAll('domains');
 check('seed: default General domain', domains.length === 1 && domains[0].id === db.DEFAULT_DOMAIN_ID && domains[0].name === 'General');
+check('seed: default General plate', domains[0].plate === 'cyan');
 check('seed: 1 topic', topics.length === 1 && topics[0].id === db.EXAMPLE_TOPIC_ID);
 check('seed: topic assigned to General', topics[0].domainId === db.DEFAULT_DOMAIN_ID);
 check('seed: 5 lessons', lessons.length === 5);
@@ -152,7 +154,7 @@ check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===n
 const T = db.makeTopic({ name:'N' });
 check('makeTopic defaults', T.domainId===null&&T.summary===null&&typeof T.id==='string');
 const D = db.makeDomain({ name:'D' });
-check('makeDomain defaults', D.name==='D'&&D.summary===null&&typeof D.id==='string');
+check('makeDomain defaults', D.name==='D'&&D.summary===null&&D.plate==='cyan'&&typeof D.id==='string');
 // CRUD round-trips
 const lid = await db.dbAddItem(db.makeLesson({ title:'RT', text:'round' }));
 const got = await db.dbGetItem(lid);
@@ -169,6 +171,9 @@ const didRt = await db.dbPutDomain(db.makeDomain({ name:'DomainRT' }));
 check('domain put+get', (await db.dbGetDomain(didRt)).name==='DomainRT');
 await db.dbDeleteDomain(didRt);
 check('domain delete', (await db.dbGetDomain(didRt))===null);
+await db.dbPutInto('domains', { id:'domain_no_plate', name:'No Plate', createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+await db.ensureDomainPlates();
+check('ensureDomainPlates backfills missing plate', db.DOMAIN_PLATES.includes((await db.dbGetDomain('domain_no_plate')).plate));
 // example helpers
 check('hasExampleContent true', await db.hasExampleContent());
 await db.clearExampleContent();
