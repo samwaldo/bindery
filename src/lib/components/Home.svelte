@@ -1,6 +1,6 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
-  import { dbGetAllDomains, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain } from '../db.js';
+  import { dbGetAllDomains, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { domainStats } from '../stats.js';
   import Domain from './Domain.svelte';
@@ -53,7 +53,7 @@
     {:else}
       {#each visibleDomains as domain (domain.id)}
         {@const st = domainStats(topics, lessons, domain.id)}
-        <button type="button" class="domain-card" onclick={() => go(`#home/domain/${encodeURIComponent(domain.id)}`)}>
+        <button type="button" class={`domain-card zone-${normalizeDomainPlate(domain.plate)}`} onclick={() => go(`#home/domain/${encodeURIComponent(domain.id)}`)}>
           <span class="spot-stamp domain-stamp">D</span>
           <span class="domain-card-body">
             <span class="domain-card-name">{domain.name}</span>

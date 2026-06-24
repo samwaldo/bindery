@@ -25,6 +25,7 @@
   import { logTtsCost } from '../cost.js';
   import { generateLessonText } from '../engine.js';
   import { invalidatePreviewCache } from '../preview.svelte.js';
+  import VoiceGrid from './VoiceGrid.svelte';
 
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
 
@@ -176,6 +177,7 @@
   let saveToDomains = $state([]);
   let saveToTopics = $state([]);
   let saveToValue = $state('');
+  let saveToOpen = $state(false);
   async function refreshSaveToDropdown(resetToUnfiled = false) {
     const [domains, topics] = await Promise.all([dbGetAllDomains(), dbGetAllTopics()]);
     saveToDomains = domains
@@ -193,6 +195,16 @@
   }
   function topicsForDomain(domainId) { return saveToTopics.filter(t => t.domainId === domainId); }
   function selectedTopic() { return saveToValue ? saveToTopics.find(t => t.id === saveToValue) : null; }
+  function selectedSaveToLabel() {
+    const topic = selectedTopic();
+    if (!topic) return 'Unfiled';
+    const domain = saveToDomains.find(d => d.id === topic.domainId);
+    return `${domain ? domain.name + ' · ' : ''}${topic.name}`;
+  }
+  function selectSaveTo(topicId) {
+    saveToValue = topicId || '';
+    saveToOpen = false;
+  }
   // Studio shown: reset save-to to Unfiled each visit, unless arriving via "+ Add lesson".
   $effect(() => {
     if (route.tab === 'studio') {
@@ -531,6 +543,7 @@
       {/if}
     </div>
     <div class="hint">Active voice: <strong>{activeVoiceMeta}</strong>. Fresh sessions default to Nova unless a last-used voice or profile is stored.</div>
+    <VoiceGrid bind:value={studio.voice} model={studio.model} label="Reading voice" compact={true} onChange={applyVoice} />
   </div>
 
   <!-- Model + Speed -->
@@ -581,18 +594,37 @@
 
   <!-- Save-to -->
   <div class="save-to-row">
-    <label class="cap" for="saveToSelect">Save to:</label>
-    <select id="saveToSelect" bind:value={saveToValue}>
-      <option value="">Unfiled</option>
-      {#each saveToDomains as d (d.id)}
-        {@const domainTopics = topicsForDomain(d.id)}
-        {#if domainTopics.length}
-          <optgroup label={d.name}>
-            {#each domainTopics as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
-          </optgroup>
-        {/if}
-      {/each}
-    </select>
+    <span class="cap">Save to:</span>
+    <div class="bespoke-picker save-to-picker">
+      <button type="button" class="bespoke-picker-trigger" aria-expanded={saveToOpen} onclick={() => saveToOpen = !saveToOpen}>
+        <span>{selectedSaveToLabel()}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      {#if saveToOpen}
+        <div class="bespoke-picker-menu" role="menu">
+          <button type="button" class:current={saveToValue === ''} onclick={() => selectSaveTo('')}>
+            <span class="plate-swatch zone-yellow"></span>
+            <span>Unfiled</span>
+            {#if saveToValue === ''}<span class="picker-check">✓</span>{/if}
+          </button>
+          {#each saveToDomains as d (d.id)}
+            {@const domainTopics = topicsForDomain(d.id)}
+            {#if domainTopics.length}
+              <div class="picker-domain-label">
+                <span class={`plate-swatch zone-${d.plate || 'cyan'}`}></span>
+                <span>{d.name}</span>
+              </div>
+              {#each domainTopics as t (t.id)}
+                <button type="button" class:current={saveToValue === t.id} onclick={() => selectSaveTo(t.id)}>
+                  <span>{t.name}</span>
+                  {#if saveToValue === t.id}<span class="picker-check">✓</span>{/if}
+                </button>
+              {/each}
+            {/if}
+          {/each}
+        </div>
+      {/if}
+    </div>
   </div>
 
   <!-- Generate buttons -->
