@@ -15,7 +15,7 @@
   <h1>Platen</h1>
   <span class="tag">text → mp3</span>
   <button type="button" class="header-gen-status" class:shown={gen.headerShown} id="headerGenStatus" title="Tap to jump to Studio" onclick={() => go('#studio')}>{gen.label}</button>
-  <span class="badge">TP-15.3</span>
+  <span class="badge">TP-15.3.1</span>
 </header>
 
 <Nav />
@@ -26,7 +26,7 @@
   <div class="tab-content" class:active={route.tab === 'library'} id="tab-library"><Library /></div>
   <div class="tab-content" class:active={route.tab === 'more'} id="tab-more"><More /></div>
 
-  <div class="footer-stamp">— Platen Magnetics · Test Press 15.3 —</div>
+  <div class="footer-stamp">— Platen Magnetics · Test Press 15.3.1 —</div>
 </main>
 
 <Player />
