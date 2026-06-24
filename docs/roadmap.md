@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-14 is merged to `main`. The single-file app has been ported to Svelte + Vite with behavior parity, then hardened with a small follow-up pass.
+TP-15.4 is merged to `main`. The app is now a Svelte + Vite Bindery surface with the Domain -> Topic -> Lesson structure and the Defaced Grid skin in place. TP-16 is the next product chapter: conversation, promotion, and source links.
 
 Shipped foundations:
 
@@ -25,9 +25,11 @@ Shipped foundations:
 - Library with Inbox/Topics, draft lessons, topic drill-in, import/export, and player integration.
 - Universal player with fullscreen source text.
 - Voice profiles and previews.
-- IndexedDB v2 stores for domains, topics, lessons, threads, messages, and cost logs.
+- IndexedDB v3 stores for domains, topics, lessons, threads, messages, and cost logs.
 - Claude-based drafting/context engine and OpenAI TTS generation.
 - Netlify production deploy from `main`.
+- Additive domain `plate` field and plate-owned TP-15.4 surfaces.
+- Lesson detail source-conversation slot is present but inert until TP-16.
 
 ## Near-Term Sequence
 
@@ -42,6 +44,8 @@ Make the app organized around learning:
 - Lesson detail surface.
 - Library/Inbox rework.
 - Bindery visual language begins landing with new surfaces.
+
+Status: shipped through TP-15.4.
 
 ### TP-16 - Chat Surface
 
