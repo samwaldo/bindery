@@ -1,6 +1,6 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-15.3.
+This document describes the app's local data contracts as of TP-15.4.
 
 ## Storage Authorities
 
@@ -23,6 +23,7 @@ Current fields:
 
 - `id`: string UUID
 - `name`: string
+- `plate`: `cyan`, `magenta`, or `yellow`
 - `seedPrompt`: initial user prompt or empty string
 - `folder`: optional string
 - `purposeText`: optional string
@@ -153,4 +154,5 @@ Exports are backup zips:
   - deletes nothing and keeps DB name `platen`
 - The code already uses UUID lesson ids, not TP-11 autoincrement numeric ids.
 - TP-15.3 (content surfaces) is UI-only: no schema change and no DB-version bump (stays v3). New Topic stores its optional description under `topic.syllabus.description`, an already-defined field the context engine reads.
+- TP-15.4 adds an optional `plate` field to domains and back-fills missing values at runtime. No index or DB-version bump is required.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.

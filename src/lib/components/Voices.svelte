@@ -5,6 +5,7 @@
   import { speedToPos, posToSpeed } from '../format.js';
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { preview, playPreview, stopPreview } from '../preview.svelte.js';
+  import VoiceGrid from './VoiceGrid.svelte';
 
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
   function isVoicePinned(id) { return pinnedVoices.includes(id); }
@@ -234,10 +235,7 @@
         <input type="text" id="profileName" placeholder="e.g. Calm narrator, Energetic explainer" bind:this={nameInput} bind:value={nameVal} />
       </div>
       <div class="field">
-        <label class="cap" for="profileVoice">Base voice</label>
-        <select id="profileVoice" bind:value={voiceVal} onchange={onSettingChange}>
-          {#each compatVoices as v (v.id)}<option value={v.id}>{v.label} — {v.desc}</option>{/each}
-        </select>
+        <VoiceGrid bind:value={voiceVal} model={modelVal} voices={compatVoices} label="Base voice" compact={true} onChange={onSettingChange} />
       </div>
       <div class="field">
         <label class="cap" for="profileModelSelect">Model</label>

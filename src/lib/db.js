@@ -68,12 +68,22 @@ export function makeTopic(fields = {}) {
 }
 
 export const DEFAULT_DOMAIN_ID = 'default_domain_general';
+export const DOMAIN_PLATES = ['cyan', 'magenta', 'yellow'];
+
+export function normalizeDomainPlate(plate) {
+  return DOMAIN_PLATES.includes(plate) ? plate : 'cyan';
+}
+
+export function nextDomainPlate(index = 0) {
+  return DOMAIN_PLATES[Math.abs(index) % DOMAIN_PLATES.length];
+}
 
 export function makeDomain(fields = {}) {
   const now = new Date().toISOString();
   return {
     id: fields.id || uuid(),
     name: fields.name || 'Untitled domain',
+    plate: normalizeDomainPlate(fields.plate),
     seedPrompt: fields.seedPrompt || '',
     purposeText: fields.purposeText || fields.seedPrompt || '',
     summary: fields.summary || null,
@@ -236,7 +246,10 @@ export function openDB() {
       ensureStoreIndex(tx.objectStore('topics'), 'domainId', 'domainId');
       migrateToV3(tx);
     };
-    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onsuccess = e => {
+      db = e.target.result;
+      ensureDomainPlates().then(() => resolve(db)).catch(reject);
+    };
     req.onerror = e => reject(e.target.error);
   });
 }
@@ -347,11 +360,28 @@ export function dbPutDomain(d) {
   return dbPutInto('domains', rec);
 }
 export function dbDeleteDomain(id) { return dbDeleteFrom('domains', id); }
+export async function ensureDomainPlates() {
+  const domains = await dbGetAllDomains();
+  let changed = false;
+  for (let i = 0; i < domains.length; i++) {
+    const d = domains[i];
+    if (!DOMAIN_PLATES.includes(d.plate)) {
+      d.plate = d.id === DEFAULT_DOMAIN_ID ? 'cyan' : nextDomainPlate(i);
+      d.updatedAt = d.updatedAt || new Date().toISOString();
+      await dbPutInto('domains', d);
+      changed = true;
+    }
+  }
+  return changed;
+}
 export async function ensureDefaultDomain() {
   const domains = await dbGetAllDomains();
   let general = domains.find(d => d.id === DEFAULT_DOMAIN_ID) || domains.find(d => d.name === 'General');
   if (!general) {
     general = makeDefaultDomain();
+    await dbPutInto('domains', general);
+  } else if (!DOMAIN_PLATES.includes(general.plate)) {
+    general.plate = 'cyan';
     await dbPutInto('domains', general);
   }
   return general;

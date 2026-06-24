@@ -1,6 +1,6 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
-  import { dbGetAllItems, dbGetAllTopics, dbGetAllDomains, ensureDefaultDomain } from '../db.js';
+  import { dbGetAllItems, dbGetAllTopics, dbGetAllDomains, ensureDefaultDomain, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { isLive, unfiledLessons, topicStats } from '../stats.js';
   import LessonRow from './LessonRow.svelte';
@@ -69,6 +69,7 @@
     return [...t].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   });
   function domainName(id) { return domains.find(d => d.id === id)?.name || 'Domain'; }
+  function domainPlate(id) { return normalizeDomainPlate(domains.find(d => d.id === id)?.plate); }
 
   // Library is the cool archive (cyan); Unfiled flips the accent to yellow.
   let zoneClass = $derived(segment === 'inbox' ? 'zone-yellow' : 'zone-cyan');
@@ -126,7 +127,7 @@
       {:else}
         {#each topicCards as t (t.id)}
           {@const st = topicStats(lessons, t.id)}
-          <button type="button" class="topic-card" onclick={() => go(`#library/topic/${encodeURIComponent(t.id)}`)}>
+          <button type="button" class={`topic-card zone-${domainPlate(t.domainId)}`} onclick={() => go(`#library/topic/${encodeURIComponent(t.id)}`)}>
             <span class="spot-stamp topic-stamp">T</span>
             <span class="topic-card-body">
               <span class="topic-card-name">{t.name}</span>
