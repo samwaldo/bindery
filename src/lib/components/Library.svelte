@@ -28,8 +28,22 @@
   let segment = $state(localStorage.getItem('platen_library_segment') || 'all');
   let searchQuery = $state('');
   let sortKey = $state('newest');
+  let sortOpen = $state(false);
   let starFilter = $state(false);
   function setSegment(s) { segment = s; localStorage.setItem('platen_library_segment', s); }
+  const sortOptions = [
+    { id: 'newest', label: 'Newest first' },
+    { id: 'oldest', label: 'Oldest first' },
+    { id: 'unplayed-first', label: 'Unplayed first' },
+    { id: 'title', label: 'Title (A-Z)' },
+    { id: 'duration-desc', label: 'Duration (long-short)' },
+    { id: 'duration-asc', label: 'Duration (short-long)' },
+  ];
+  let sortLabel = $derived(sortOptions.find(o => o.id === sortKey)?.label || 'Newest first');
+  function selectSort(id) {
+    sortKey = id;
+    sortOpen = false;
+  }
 
   let visibleLessons = $derived(lessons.filter(isLive));
   let visibleTopics = $derived(topics.filter(isLive));
@@ -102,14 +116,22 @@
       <input type="search" placeholder="Search by title or content..." bind:value={searchQuery} />
     </div>
     {#if segment !== 'topics'}
-      <select bind:value={sortKey}>
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-        <option value="unplayed-first">Unplayed first</option>
-        <option value="title">Title (A→Z)</option>
-        <option value="duration-desc">Duration (long→short)</option>
-        <option value="duration-asc">Duration (short→long)</option>
-      </select>
+      <div class="bespoke-picker library-sort-picker">
+        <button type="button" class="bespoke-picker-trigger" aria-expanded={sortOpen} onclick={() => sortOpen = !sortOpen}>
+          <span>{sortLabel}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5H7z"/></svg>
+        </button>
+        {#if sortOpen}
+          <div class="bespoke-picker-menu" role="menu">
+            {#each sortOptions as opt (opt.id)}
+              <button type="button" class:current={sortKey === opt.id} onclick={() => selectSort(opt.id)}>
+                <span>{opt.label}</span>
+                {#if sortKey === opt.id}<span class="picker-check">✓</span>{/if}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
       <button class="star-filter-btn" class:active={starFilter} title="Show favorites only" onclick={() => starFilter = !starFilter}>★</button>
     {/if}
   </div>

@@ -21,26 +21,25 @@
   let openaiSaved = $state(!!getStoredOpenAIKey());
   let openaiShown = $state(false);
   function onOpenaiInput() {
-    keyState.openaiField = keyState.openaiField; // (bound) keep store live
     if (getStoredOpenAIKey() && keyState.openaiField !== getStoredOpenAIKey()) openaiSaved = false;
   }
   function openaiRemember() {
-    if (getStoredOpenAIKey()) {
-      clearStoredOpenAIKey();
-      keyState.openaiField = '';        // TP-13.1: clear field too
-      openaiSaved = false;
-    } else if (keyState.openaiField.trim()) {
-      setStoredOpenAIKey(keyState.openaiField.trim());
-      openaiSaved = true;
-    }
+    const val = keyState.openaiField.trim();
+    if (!val) return;
+    setStoredOpenAIKey(val);
+    openaiSaved = true;
     keyState.openaiStored = !!getStoredOpenAIKey();
+  }
+  function openaiRemove() {
+    clearStoredOpenAIKey();
+    keyState.openaiField = '';
+    openaiSaved = false;
+    keyState.openaiStored = false;
   }
   function openaiBlur() {
     const val = keyState.openaiField.trim();
     if (val && val.startsWith('sk-') && val !== getStoredOpenAIKey()) {
       setStoredOpenAIKey(val); openaiSaved = true;
-    } else if (!val && getStoredOpenAIKey()) {
-      clearStoredOpenAIKey(); openaiSaved = false;   // empty field clears storage
     }
     keyState.openaiStored = !!getStoredOpenAIKey();
   }
@@ -56,22 +55,22 @@
     if (getStoredAnthropicKey() && keyState.anthropicField !== getStoredAnthropicKey()) anthSaved = false;
   }
   function anthRemember() {
-    if (getStoredAnthropicKey()) {
-      clearStoredAnthropicKey();
-      keyState.anthropicField = '';
-      anthSaved = false;
-    } else if (keyState.anthropicField.trim()) {
-      setStoredAnthropicKey(keyState.anthropicField.trim());
-      anthSaved = true;
-    }
+    const val = keyState.anthropicField.trim();
+    if (!val) return;
+    setStoredAnthropicKey(val);
+    anthSaved = true;
     keyState.anthropicStored = !!getStoredAnthropicKey();
+  }
+  function anthRemove() {
+    clearStoredAnthropicKey();
+    keyState.anthropicField = '';
+    anthSaved = false;
+    keyState.anthropicStored = false;
   }
   function anthBlur() {
     const val = keyState.anthropicField.trim();
     if (val && val.startsWith('sk-ant-') && val !== getStoredAnthropicKey()) {
       setStoredAnthropicKey(val); anthSaved = true;
-    } else if (!val && getStoredAnthropicKey()) {
-      clearStoredAnthropicKey(); anthSaved = false;
     }
     keyState.anthropicStored = !!getStoredAnthropicKey();
   }
@@ -253,10 +252,12 @@
   <div class="settings-section-title">OpenAI API Key</div>
   <div class="settings-row">
     <div class="key-wrap" id="keyWrap" class:shown={openaiShown}>
-      <input type={openaiShown ? 'text' : 'password'} id="apiKey" placeholder="sk-proj-..." autocomplete="off"
+      <input type="text" id="apiKey" name="bindery-openai-api-key" class="secret-field" class:masked={!openaiShown}
+             placeholder="sk-proj-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
              bind:value={keyState.openaiField} oninput={onOpenaiInput} onblur={openaiBlur} />
       <div class="key-actions">
-        <button id="rememberBtn" title="Remember in this browser" style={openaiSaved ? 'color:#6a8a60' : ''} onclick={openaiRemember}>{openaiSaved ? 'saved' : 'save'}</button>
+        <button id="rememberBtn" title="Save in this browser" style={openaiSaved ? 'color:#6a8a60' : ''} onclick={openaiRemember}>{openaiSaved ? 'saved' : 'save'}</button>
+        {#if keyState.openaiStored}<button id="removeOpenaiBtn" title="Remove key from this browser" onclick={openaiRemove}>remove</button>{/if}
         <button id="showBtn" onclick={() => openaiShown = !openaiShown}>{openaiShown ? 'hide' : 'show'}</button>
       </div>
     </div>
@@ -272,10 +273,12 @@
   <div class="settings-section-title">Anthropic API Key</div>
   <div class="settings-row">
     <div class="key-wrap" id="anthKeyWrap" class:shown={anthShown}>
-      <input type={anthShown ? 'text' : 'password'} id="anthKey" placeholder="sk-ant-..." autocomplete="off"
+      <input type="text" id="anthKey" name="bindery-anthropic-api-key" class="secret-field" class:masked={!anthShown}
+             placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
              bind:value={keyState.anthropicField} oninput={onAnthInput} onblur={anthBlur} />
       <div class="key-actions">
-        <button id="anthRememberBtn" title="Remember in this browser" style={anthSaved ? 'color:#6a8a60' : ''} onclick={anthRemember}>{anthSaved ? 'saved' : 'save'}</button>
+        <button id="anthRememberBtn" title="Save in this browser" style={anthSaved ? 'color:#6a8a60' : ''} onclick={anthRemember}>{anthSaved ? 'saved' : 'save'}</button>
+        {#if keyState.anthropicStored}<button id="removeAnthBtn" title="Remove key from this browser" onclick={anthRemove}>remove</button>{/if}
         <button id="anthShowBtn" onclick={() => anthShown = !anthShown}>{anthShown ? 'hide' : 'show'}</button>
       </div>
     </div>
@@ -359,7 +362,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Platen TP-16.1 · Test Press 16.1<br>
+    Bindery TP-16.1 · Test Press 16.1<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

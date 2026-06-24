@@ -636,7 +636,7 @@
   }
   .settings-row:last-child { margin-bottom: 0; }
   .key-wrap { position: relative; }
-  .key-wrap input { padding-right: 80px; letter-spacing: 0.12em; }
+  .key-wrap input { padding-right: 168px; letter-spacing: 0.12em; }
   .key-wrap.shown input { letter-spacing: normal; }
   .key-actions { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
   .key-actions button {
@@ -645,6 +645,10 @@
     transition: color 0.15s;
   }
   .key-actions button:hover { color: #d97706; }
+  .secret-field.masked {
+    -webkit-text-security: disc;
+    text-security: disc;
+  }
   .key-status {
     font-size: 11px; color: #6a8a60;
     display: flex; align-items: center; gap: 6px;
@@ -1761,11 +1765,19 @@
     border-bottom: 2px solid var(--ink);
     text-transform: uppercase;
   }
-  .key-wrap input { letter-spacing: 0.06em; }
+  .key-wrap input {
+    letter-spacing: 0.06em;
+    padding-right: 168px;
+  }
+  .key-wrap.shown input,
+  .key-wrap input:not(.masked) {
+    letter-spacing: normal;
+  }
   .key-actions button {
     color: var(--ink);
     font-family: var(--mono);
     font-weight: 700;
+    white-space: nowrap;
   }
   .key-actions button:hover { color: var(--vermilion); }
   .key-status { color: #245c2f; }
@@ -2969,6 +2981,10 @@
     flex: 1;
     min-width: 0;
   }
+  .library-sort-picker {
+    flex: 0 1 280px;
+    min-width: 220px;
+  }
   .bespoke-picker-trigger {
     width: 100%;
     display: flex;
@@ -3307,6 +3323,26 @@
     color: var(--ink);
     font-family: var(--read);
     font-size: 16px;
+  }
+  .chat-message-actions {
+    display: flex;
+    justify-content: flex-start;
+  }
+  .chat-message-actions button {
+    background: #fffdf4;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 6px 10px;
+    box-shadow: 3px 3px 0 var(--hair);
+  }
+  .chat-message-actions button:hover {
+    background: var(--yellow);
+    box-shadow: 3px 3px 0 var(--ink);
   }
 
   .chat-error {

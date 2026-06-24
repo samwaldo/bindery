@@ -1,11 +1,13 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
   import { chatUi, openChat, closeChat } from '../stores/chat.svelte.js';
+  import { studio } from '../stores/studio.svelte.js';
   import { dbGetTopic, dbGetDomain, dbGetItem, normalizeDomainPlate } from '../db.js';
   import {
     getRecentThreadForAttachment, getMessagesForThread, sendChatMessage, topicAttachment, listThreadsForAttachment,
   } from '../chat.js';
   import { getAnthropicKey } from '../keys.js';
+  import { showToast } from '../stores/ui.svelte.js';
 
   let topic = $state(null);
   let domain = $state(null);
@@ -121,6 +123,17 @@
       sending = false;
     }
   }
+
+  function sendToStudio(message) {
+    const text = (message?.content || '').trim();
+    if (!text) return;
+    studio.text = text;
+    studio.title = activeThread?.name || (topic ? `${topic.name} chat` : 'Chat reply');
+    studio.pendingSaveToTopic = topic?.id || null;
+    closeChat();
+    go('#studio');
+    showToast(topic ? `Loaded into Studio · Save to ${topic.name}` : 'Loaded into Studio');
+  }
 </script>
 
 <button
@@ -166,6 +179,11 @@
         <div class={`chat-message ${message.role === 'assistant' ? 'assistant' : 'user'}`}>
           <div class="chat-message-role">{message.role === 'assistant' ? 'Assistant' : 'You'}</div>
           <div class="chat-message-text">{message.content}</div>
+          {#if message.role === 'assistant'}
+            <div class="chat-message-actions">
+              <button type="button" onclick={() => sendToStudio(message)}>Send to Studio</button>
+            </div>
+          {/if}
         </div>
       {/each}
     {/if}

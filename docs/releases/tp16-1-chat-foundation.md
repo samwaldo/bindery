@@ -11,6 +11,7 @@ TP-16.1 activates the existing v3 `threads` and `messages` stores without a DB v
 - Added a persistent right-edge chat handle and slide-over panel.
 - Added topic-scoped chat from Topic pages.
 - Added a Home "Ask anything" entry for one-off clean-context threads.
+- Added a minimum onward path from assistant replies to Studio.
 - Added chat service helpers for:
   - one-off threads with `attachedTo: null`
   - topic threads with `attachedTo: { type: 'topic', id }`
@@ -58,4 +59,12 @@ Manual smoke recommended:
 - Topic -> Open chat -> send message -> reload -> same topic thread appears.
 - Missing Anthropic key shows Settings link.
 - Long assistant text stays on clean paper.
+- Assistant message -> Send to Studio loads the reply into Studio and preselects the topic when available.
 - Existing Generate, Stream + Generate, player, Library, and topic navigation still behave.
+
+## Follow-up Polish in PR
+
+- API key controls now use explicit Save/Remove behavior; empty blur no longer clears a stored key.
+- API key inputs avoid password-field semantics to reduce browser password-save prompts.
+- Library sort picker now uses the bespoke contoured picker instead of a native select.
+- Visible app brand is `Bindery`; the old `text -> mp3` header tag is removed.

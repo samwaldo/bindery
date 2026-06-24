@@ -105,11 +105,12 @@ export async function sendChatMessage({ threadId = null, topicId = null, domainI
     userPrompt: trimmed,
   });
 
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
   const userMessage = makeMessage({ threadId: thread.id, role: 'user', content: trimmed, createdAt: now });
   await dbPutInto('messages', userMessage);
 
-  const replyTime = new Date().toISOString();
+  const replyTime = new Date(Math.max(Date.now(), nowMs + 1)).toISOString();
   const assistantMessage = makeMessage({
     threadId: thread.id,
     role: 'assistant',
