@@ -1,6 +1,6 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
-  import { dbGetDomain, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, DEFAULT_DOMAIN_ID } from '../db.js';
+  import { dbGetDomain, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, DEFAULT_DOMAIN_ID, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { domainStats, topicStats, topicsInDomain } from '../stats.js';
   import { formatTime } from '../format.js';
@@ -30,6 +30,7 @@
   let domainTopics = $derived(domain ? topicsInDomain(topics, domain.id) : []);
   let sortedTopics = $derived([...domainTopics].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')));
   let stats = $derived(domain ? domainStats(topics, lessons, domain.id) : { topics: 0, lessons: 0, played: 0, listeningSeconds: 0 });
+  let zoneClass = $derived(domain ? `zone-${normalizeDomainPlate(domain.plate)}` : 'zone-cyan');
 
   let newTopicOpen = $state(false);
   let editOpen = $state(false);
@@ -41,7 +42,7 @@
     <div>It may have been removed. <button type="button" class="text-link" onclick={() => go('#home')}>Back to Home →</button></div>
   </div>
 {:else if domain}
-<div class="content-surface domain-view zone-cyan">
+<div class={`content-surface entered-surface domain-view ${zoneClass}`}>
   <div class="surface-header">
     <button class="surface-back" aria-label="Back to Home" onclick={() => go('#home')}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>

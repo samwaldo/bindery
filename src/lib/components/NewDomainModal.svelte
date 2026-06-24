@@ -1,6 +1,6 @@
 <script>
   import { go } from '../stores/app.svelte.js';
-  import { dbPutDomain, makeDomain } from '../db.js';
+  import { dbPutDomain, makeDomain, DOMAIN_PLATES, normalizeDomainPlate } from '../db.js';
   import { showToast } from '../stores/ui.svelte.js';
 
   // Low-friction domain creation/edit. Per the design direction this is a SEED,
@@ -10,12 +10,14 @@
 
   let nameValue = $state('');
   let seedValue = $state('');
+  let plateValue = $state('cyan');
   let nameInput;
 
   $effect(() => {
     if (open) {
       nameValue = domain ? (domain.name || '') : '';
       seedValue = domain ? (domain.seedPrompt || '') : '';
+      plateValue = normalizeDomainPlate(domain ? domain.plate : null);
       setTimeout(() => nameInput && nameInput.focus(), 30);
     }
   });
@@ -27,8 +29,8 @@
     const seed = seedValue.trim();
     const isEdit = !!domain;
     const rec = isEdit
-      ? { ...domain, name, seedPrompt: seed, purposeText: seed || domain.purposeText || '' }
-      : makeDomain({ name, seedPrompt: seed });
+      ? { ...domain, name, plate: plateValue, seedPrompt: seed, purposeText: seed || domain.purposeText || '' }
+      : makeDomain({ name, plate: plateValue, seedPrompt: seed });
     const id = await dbPutDomain(rec);
     close();
     showToast(isEdit ? 'Domain updated' : 'Domain created');
@@ -47,6 +49,15 @@
     <div class="modal-body create-body">
       <label class="cap create-label" for="domainNameInput">Name</label>
       <input id="domainNameInput" type="text" bind:this={nameInput} bind:value={nameValue} placeholder="e.g. Espresso · Korean · Systems design" autocomplete="off" onkeydown={onKey} />
+      <div class="cap create-label">Plate</div>
+      <div class="plate-picker" role="radiogroup" aria-label="Domain plate">
+        {#each DOMAIN_PLATES as plate (plate)}
+          <button type="button" class={`plate-pick zone-${plate}`} class:selected={plateValue === plate} aria-checked={plateValue === plate} role="radio" onclick={() => plateValue = plate}>
+            <span class="plate-swatch"></span>
+            <span>{plate}</span>
+          </button>
+        {/each}
+      </div>
       <label class="cap create-label" for="domainSeedInput">What are you getting into? <span class="create-optional">(optional)</span></label>
       <textarea id="domainSeedInput" rows="3" bind:value={seedValue} placeholder="A throwaway line is fine — the domain learns as you use it." onkeydown={onKey}></textarea>
       <div class="create-hint">Just a seed, not a spec. A name on its own is plenty.</div>

@@ -1,7 +1,7 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
   import {
-    dbGetItem, dbGetTopic, dbGetDomain, dbGetAllTopics,
+    dbGetItem, dbGetTopic, dbGetDomain, dbGetAllTopics, normalizeDomainPlate,
     dbUpdateItem, dbDeleteItem,
   } from '../db.js';
   import { player, loadItemIntoPlayer } from '../stores/player.svelte.js';
@@ -38,7 +38,7 @@
 
   let isDraft = $derived(item ? item.status !== 'published' : true);
   let isUnfiled = $derived(item ? item.topicId == null : false);
-  let zoneClass = $derived(isUnfiled ? 'zone-yellow' : 'zone-magenta');
+  let zoneClass = $derived(isUnfiled ? 'zone-yellow' : `zone-${normalizeDomainPlate(domain?.plate)}`);
   let backHref = $derived(item && item.topicId ? `#${route.tab}/topic/${encodeURIComponent(item.topicId)}` : '#library');
   let backLabel = $derived(item && item.topicId ? (topic ? topic.name : 'Topic') : 'Unfiled');
 
@@ -224,7 +224,7 @@
     <div>It may have been deleted. <button type="button" class="text-link" onclick={() => go('#library')}>Back to Library →</button></div>
   </div>
 {:else if item}
-<div class={`content-surface lesson-detail ${zoneClass}`}>
+<div class={`content-surface entered-surface lesson-detail ${zoneClass}`}>
   <div class="surface-header">
     <button class="surface-back" aria-label="Back to {backLabel}" onclick={() => go(backHref)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
@@ -276,10 +276,18 @@
     <div class="render-panel lesson-render-panel">
       <div>
         <div class="render-panel-label">Voice</div>
-        <select bind:value={renderVoiceValue}>
-          <option value="">{lastUsedRenderLabel()}</option>
-          {#each voiceProfiles as p (p.id)}<option value={p.id}>{p.name} — {p.voice} · {modelShort(p.model)} · {p.speed.toFixed(2)}×</option>{/each}
-        </select>
+        <div class="render-choice-list" role="radiogroup" aria-label="Render voice">
+          <button type="button" class:current={renderVoiceValue === ''} aria-checked={renderVoiceValue === ''} role="radio" onclick={() => renderVoiceValue = ''}>
+            <span>{lastUsedRenderLabel()}</span>
+            {#if renderVoiceValue === ''}<span class="picker-check">✓</span>{/if}
+          </button>
+          {#each voiceProfiles as p (p.id)}
+            <button type="button" class:current={renderVoiceValue === p.id} aria-checked={renderVoiceValue === p.id} role="radio" onclick={() => renderVoiceValue = p.id}>
+              <span>{p.name} — {p.voice} · {modelShort(p.model)} · {p.speed.toFixed(2)}×</span>
+              {#if renderVoiceValue === p.id}<span class="picker-check">✓</span>{/if}
+            </button>
+          {/each}
+        </div>
       </div>
       <div class="render-panel-actions">
         <button class="gen-btn primary" disabled={rendering} onclick={doRender}>
