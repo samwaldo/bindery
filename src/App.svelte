@@ -13,8 +13,7 @@
 
 <header>
   <div class="dot" id="statusDot" class:recording={gen.active}></div>
-  <h1>Platen</h1>
-  <span class="tag">text → mp3</span>
+  <h1>Bindery</h1>
   <button type="button" class="header-gen-status" class:shown={gen.headerShown} id="headerGenStatus" title="Tap to jump to Studio" onclick={() => go('#studio')}>{gen.label}</button>
   <span class="badge">TP-16.1</span>
 </header>
