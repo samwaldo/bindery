@@ -147,10 +147,10 @@
 </button>
 
 <aside class={`chat-panel ${zoneClass}`} class:open={chatUi.open} aria-hidden={!chatUi.open}>
-  <div class="chat-panel-head">
+  <div class="chat-panel-head press-sheet">
     <div>
       <div class="cap">{panelKicker}</div>
-      <h2>{panelTitle}</h2>
+      <h2 class="bleed-title" data-title={panelTitle}>{panelTitle}</h2>
     </div>
     <button type="button" class="surface-icon-btn" aria-label="Close chat" onclick={closeChat}>×</button>
   </div>

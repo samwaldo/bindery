@@ -68,3 +68,14 @@ Manual smoke recommended:
 - API key inputs avoid password-field semantics to reduce browser password-save prompts.
 - Library sort picker now uses the bespoke contoured picker instead of a native select.
 - Visible app brand is `Bindery`; the old `text -> mp3` header tag is removed.
+
+## Press-Sheet Polish
+
+Design Review v2's remaining Note 04 is now represented as reusable chrome primitives:
+
+- `press-sheet` adds registration marks and a CMYK control strip to room headers.
+- `bleed-title` gives Home, Library, Domain, Topic, and Chat headers a single-channel ghost/bleed treatment.
+- Selected/active UI states share a misregistered offset language.
+- Overprint/multiply behavior is limited to stamps/swatches/indicators.
+
+The reading rule still holds: long lesson text and assistant prose stay on clean paper.

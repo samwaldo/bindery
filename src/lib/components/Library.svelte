@@ -87,6 +87,7 @@
 
   // Library is the cool archive (cyan); Unfiled flips the accent to yellow.
   let zoneClass = $derived(segment === 'inbox' ? 'zone-yellow' : 'zone-cyan');
+  let heroTitle = $derived(segment === 'inbox' ? 'Unfiled' : segment === 'topics' ? 'Topics' : 'All audio');
 
   let newTopicOpen = $state(false);
 </script>
@@ -97,10 +98,10 @@
   <Lesson />
 {:else if route.tab === 'library'}
 <div class={`library-browse ${zoneClass}`}>
-  <section class="home-hero library-hero">
+  <section class="home-hero library-hero press-sheet">
     <div>
       <div class="cap">Library</div>
-      <h2>{segment === 'inbox' ? 'Unfiled' : segment === 'topics' ? 'Topics' : 'All audio'}</h2>
+      <h2 class="bleed-title" data-title={heroTitle}>{heroTitle}</h2>
       <p>{segment === 'inbox'
         ? 'Loose, one-off lessons that don\'t belong to a topic yet. Open one to file it.'
         : segment === 'topics'
