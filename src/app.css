@@ -2514,12 +2514,19 @@
   }
   .lib-row-detail-meta strong { color: var(--ink); font-weight: 700; }
 
-  /* --- inert source-conversation slot --- */
+  /* --- source-conversation slot --- */
   .source-slot {
     border: 2.5px dashed var(--slate-2);
     border-radius: 3px;
     padding: 14px 16px;
     opacity: 0.85;
+  }
+  .source-slot.active {
+    background: #fffdf4;
+    border-color: var(--ink);
+    border-style: solid;
+    opacity: 1;
+    box-shadow: 4px 4px 0 var(--zone);
   }
   .source-slot-head {
     display: flex;
@@ -2541,6 +2548,11 @@
   }
   .source-slot-body {
     color: var(--slate);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: baseline;
+    justify-content: space-between;
     font-family: var(--read);
     font-size: 14px;
     line-height: 1.5;
@@ -3327,6 +3339,7 @@
   .chat-message-actions {
     display: flex;
     justify-content: flex-start;
+    gap: 8px;
   }
   .chat-message-actions button {
     background: #fffdf4;
@@ -3343,6 +3356,14 @@
   .chat-message-actions button:hover {
     background: var(--yellow);
     box-shadow: 3px 3px 0 var(--ink);
+  }
+  .chat-message-actions button.primary {
+    background: var(--zone);
+    color: var(--zone-contrast);
+  }
+  .chat-message-actions button:disabled {
+    cursor: wait;
+    opacity: 0.65;
   }
 
   .chat-error {

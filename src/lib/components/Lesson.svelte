@@ -2,10 +2,11 @@
   import { route, go } from '../stores/app.svelte.js';
   import {
     dbGetItem, dbGetTopic, dbGetDomain, dbGetAllTopics, normalizeDomainPlate,
-    dbUpdateItem, dbDeleteItem,
+    dbUpdateItem, dbDeleteItem, dbGetOne,
   } from '../db.js';
   import { player, loadItemIntoPlayer } from '../stores/player.svelte.js';
   import { studio } from '../stores/studio.svelte.js';
+  import { openChatThread } from '../stores/chat.svelte.js';
   import { voiceProfiles } from '../stores/profiles.svelte.js';
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { getOpenAIKey } from '../keys.js';
@@ -18,6 +19,7 @@
   let topic = $state(null);
   let domain = $state(null);
   let topics = $state([]);
+  let sourceThread = $state(null);
   let notFound = $state(false);
 
   async function reload() {
@@ -29,6 +31,7 @@
     item = l;
     topic = l.topicId ? await dbGetTopic(l.topicId) : null;
     domain = l.domainId ? await dbGetDomain(l.domainId) : (topic && topic.domainId ? await dbGetDomain(topic.domainId) : null);
+    sourceThread = l.sourceThreadId ? await dbGetOne('threads', l.sourceThreadId) : null;
     topics = await dbGetAllTopics();
   }
   $effect(() => {
@@ -216,6 +219,11 @@
       },
     });
   }
+
+  function openSourceThread() {
+    if (!item?.sourceThreadId) return;
+    openChatThread(item.sourceThreadId);
+  }
 </script>
 
 {#if notFound}
@@ -340,10 +348,16 @@
     </div>
   {/if}
 
-  <!-- Source conversation: present but inert until TP-16.2 promote/source-link work. -->
-  <div class="source-slot hatch" aria-disabled="true">
-    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">TP-16.2</span></div>
-    <div class="source-slot-body">{item.sourceThreadId ? 'Linked conversation' : 'Lessons promoted from a chat will link back to their conversation here. Promote lands in TP-16.2.'}</div>
+  <div class="source-slot hatch" class:active={item.sourceThreadId}>
+    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">{item.sourceThreadId ? 'Linked' : 'TP-16.2'}</span></div>
+    <div class="source-slot-body">
+      {#if item.sourceThreadId}
+        <span>{sourceThread ? (sourceThread.name || 'Conversation') : 'Conversation'}</span>
+        <button type="button" class="text-link" onclick={openSourceThread}>Open conversation →</button>
+      {:else}
+        Lessons promoted from a chat will link back to their conversation here.
+      {/if}
+    </div>
   </div>
 
   <div class="lesson-actions-bar">
