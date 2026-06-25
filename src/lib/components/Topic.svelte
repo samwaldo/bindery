@@ -73,13 +73,13 @@
   </div>
 {:else if topic}
 <div class={`content-surface entered-surface topic-view ${zoneClass}`}>
-  <div class="surface-header">
+  <div class="surface-header press-sheet">
     <button class="surface-back" aria-label="Back to {backLabel}" onclick={() => go(backHref)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
     <div class="surface-head-text">
       <div class="cap">Topic{domain ? ` · ${domain.name}` : ''}</div>
-      <h2 class="surface-title">{topic.name}</h2>
+      <h2 class="surface-title bleed-title" data-title={topic.name}>{topic.name}</h2>
     </div>
     <span class="spot-stamp topic-stamp">T</span>
     <button class="surface-icon-btn danger" aria-label="Delete topic" title="Delete topic" onclick={deleteTopic}>
