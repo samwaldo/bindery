@@ -225,7 +225,7 @@
   </div>
 {:else if item}
 <div class={`content-surface entered-surface lesson-detail ${zoneClass}`}>
-  <div class="surface-header">
+  <div class="surface-header press-sheet">
     <button class="surface-back" aria-label="Back to {backLabel}" onclick={() => go(backHref)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
@@ -340,10 +340,10 @@
     </div>
   {/if}
 
-  <!-- Source conversation: present but inert until TP-16 -->
+  <!-- Source conversation: present but inert until TP-16.2 promote/source-link work. -->
   <div class="source-slot hatch" aria-disabled="true">
-    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">TP-16</span></div>
-    <div class="source-slot-body">{item.sourceThreadId ? 'Linked conversation' : 'Lessons promoted from a chat will link back to their conversation here. Arrives in TP-16.'}</div>
+    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">TP-16.2</span></div>
+    <div class="source-slot-body">{item.sourceThreadId ? 'Linked conversation' : 'Lessons promoted from a chat will link back to their conversation here. Promote lands in TP-16.2.'}</div>
   </div>
 
   <div class="lesson-actions-bar">
