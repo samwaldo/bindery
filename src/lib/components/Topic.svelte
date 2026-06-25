@@ -5,6 +5,7 @@
   } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { studio } from '../stores/studio.svelte.js';
+  import { openChat } from '../stores/chat.svelte.js';
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { orderLessons, lessonsInTopic, topicStats } from '../stats.js';
   import { formatTime } from '../format.js';
@@ -72,13 +73,13 @@
   </div>
 {:else if topic}
 <div class={`content-surface entered-surface topic-view ${zoneClass}`}>
-  <div class="surface-header">
+  <div class="surface-header press-sheet">
     <button class="surface-back" aria-label="Back to {backLabel}" onclick={() => go(backHref)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
     <div class="surface-head-text">
       <div class="cap">Topic{domain ? ` · ${domain.name}` : ''}</div>
-      <h2 class="surface-title">{topic.name}</h2>
+      <h2 class="surface-title bleed-title" data-title={topic.name}>{topic.name}</h2>
     </div>
     <span class="spot-stamp topic-stamp">T</span>
     <button class="surface-icon-btn danger" aria-label="Delete topic" title="Delete topic" onclick={deleteTopic}>
@@ -95,6 +96,14 @@
     <div class="stat"><span class="stat-num">{stats.played}</span><span class="stat-label">played</span></div>
     {#if stats.drafts > 0}<div class="stat"><span class="stat-num">{stats.drafts}</span><span class="stat-label">draft{stats.drafts !== 1 ? 's' : ''}</span></div>{/if}
     {#if stats.listeningSeconds > 0}<div class="stat"><span class="stat-num">{formatTime(stats.listeningSeconds)}</span><span class="stat-label">audio</span></div>{/if}
+  </div>
+
+  <div class="topic-chat-callout">
+    <div>
+      <div class="cap">Conversation</div>
+      <p>Ask questions inside this topic. Replies use the topic, domain memory, this thread, and recent messages.</p>
+    </div>
+    <button type="button" class="surface-add-btn" onclick={() => openChat('contextual')}>Open chat</button>
   </div>
 
   <div class="lesson-list">
