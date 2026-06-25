@@ -1,5 +1,8 @@
-import { uuid, dbGetAll, dbGetOne, dbPutInto, dbGetTopic } from './db.js';
-import { generateChatReply } from './engine.js';
+import { uuid, dbAddItem, dbGetAll, dbGetOne, dbPutInto, dbGetTopic, makeLesson } from './db.js';
+import { callClaude, generateChatReply } from './engine.js';
+import { logCost } from './cost.js';
+import { CLAUDE_MODELS, claudeCost } from './constants.js';
+import { extractTitle } from './format.js';
 
 export const RECENT_CHAT_WINDOW = 10;
 
@@ -29,6 +32,8 @@ export function makeMessage(fields = {}) {
     threadId: fields.threadId,
     role: fields.role || 'user',
     content: fields.content || '',
+    generatedLessonId: fields.generatedLessonId || null,
+    forkedThreadId: fields.forkedThreadId || null,
     createdAt: fields.createdAt || now,
   };
 }
@@ -88,6 +93,77 @@ async function resolveDomainId(topicId, domainId) {
   if (!topicId) return null;
   const topic = await dbGetTopic(topicId);
   return topic?.domainId || null;
+}
+
+export function fallbackLessonTitle(text) {
+  const title = extractTitle(text || '').replace(/^["'`]|["'`]$/g, '').trim();
+  return title || 'Chat lesson';
+}
+
+async function suggestLessonTitle({ text, threadId, topicId, domainId }) {
+  try {
+    const model = CLAUDE_MODELS.haiku;
+    const { text: raw, usage } = await callClaude({
+      model,
+      system: 'Generate a concise lesson title from a chat answer. Return only the title, no quotes, no punctuation flourish.',
+      messages: [{ role: 'user', content: (text || '').slice(0, 2500) }],
+      maxTokens: 40,
+    });
+    await logCost({
+      operation: 'title',
+      model,
+      inputTokens: usage.input_tokens,
+      outputTokens: usage.output_tokens,
+      estimatedCost: claudeCost(model, usage.input_tokens, usage.output_tokens),
+      threadId,
+      topicId: topicId || null,
+      domainId: domainId || null,
+    });
+    const title = (raw || '').trim().replace(/^["'`]|["'`]$/g, '').replace(/[.!?]+$/, '').trim();
+    return title || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function promoteMessageToLesson({ messageId, title: titleOverride = null } = {}) {
+  if (!messageId) throw new Error('PROMOTE_REQUIRES_MESSAGE_ID');
+  const message = await dbGetOne('messages', messageId);
+  if (!message) throw new Error('MESSAGE_NOT_FOUND');
+  if (message.role !== 'assistant') throw new Error('ONLY_ASSISTANT_MESSAGES_PROMOTE');
+  if (message.generatedLessonId) {
+    const existing = await dbGetOne('lessons', message.generatedLessonId);
+    if (existing) return { lesson: existing, message, alreadyPromoted: true };
+  }
+  const text = (message.content || '').trim();
+  if (!text) throw new Error('EMPTY_ASSISTANT_MESSAGE');
+
+  const thread = await dbGetOne('threads', message.threadId);
+  if (!thread) throw new Error('THREAD_NOT_FOUND');
+  const topicId = thread.attachedTo?.type === 'topic' ? thread.attachedTo.id : null;
+  const topic = topicId ? await dbGetTopic(topicId) : null;
+  const domainId = topic?.domainId || null;
+  const topicLessons = topicId
+    ? (await dbGetAll('lessons')).filter(l => l.topicId === topicId && !l.archivedAt && !l.deletedAt)
+    : [];
+  const maxPosition = topicLessons.reduce((max, l) => Math.max(max, Number(l.position) || 0), 0);
+  const title = (titleOverride && titleOverride.trim())
+    || (await suggestLessonTitle({ text, threadId: thread.id, topicId, domainId }))
+    || fallbackLessonTitle(text);
+
+  const lesson = makeLesson({
+    title,
+    text,
+    status: 'draft',
+    topicId,
+    domainId,
+    sourceThreadId: thread.id,
+    position: topicId ? maxPosition + 1 : null,
+  });
+  await dbAddItem(lesson);
+  message.generatedLessonId = lesson.id;
+  await dbPutInto('messages', message);
+  return { lesson, message, alreadyPromoted: false };
 }
 
 export async function sendChatMessage({ threadId = null, topicId = null, domainId = null, content }) {
