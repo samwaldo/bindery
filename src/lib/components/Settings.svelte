@@ -362,7 +362,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Bindery TP-16.2.1 · Test Press 16.2.1<br>
+    Bindery TP-16.3 · Test Press 16.3<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>
