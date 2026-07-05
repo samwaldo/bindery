@@ -324,6 +324,69 @@ check('chat service calls Sonnet through engine context', anthCalls[0].body.mode
 cl = await getAll('costLog');
 check('costLog chat w/ sonnet', cl.some(e=>e.operation==='chat'&&e.model===C.CLAUDE_MODELS.sonnet&&e.threadId===sentChat.thread.id));
 
+// promote-to-lesson: topic threads become positioned drafts and link both ways
+keys.clearStoredAnthropicKey();
+keys.setKeyProviders({ anthropic: () => '' });
+anthCalls=[];
+await db.dbPutInto('domains', { id:'prom_dom', name:'Promotion Domain', purposeText:'', summary:null, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+await db.dbPutTopic(db.makeTopic({ id:'prom_topic', name:'Promotion Topic', domainId:'prom_dom' }));
+await db.dbAddItem(db.makeLesson({ id:'prom_existing', title:'Existing', text:'x', topicId:'prom_topic', domainId:'prom_dom', position:3 }));
+await db.dbPutInto('threads', chat.makeThread({ id:'prom_thread_topic', name:'Promotion chat', attachedTo:{ type:'topic', id:'prom_topic' } }));
+await db.dbPutInto('messages', chat.makeMessage({
+  id:'prom_msg_topic',
+  threadId:'prom_thread_topic',
+  role:'assistant',
+  content:'Topic promotion answer explains queues and deadlines. It should become a draft lesson.',
+}));
+const promotedTopic = await chat.promoteMessageToLesson({ messageId:'prom_msg_topic' });
+const storedTopicMessage = await db.dbGetOne('messages', 'prom_msg_topic');
+check('promote topic: fallback path avoids title API without key', anthCalls.length===0);
+check('promote topic: creates linked draft lesson shape',
+  promotedTopic.lesson.status==='draft' &&
+  promotedTopic.lesson.text==='Topic promotion answer explains queues and deadlines. It should become a draft lesson.' &&
+  promotedTopic.lesson.topicId==='prom_topic' &&
+  promotedTopic.lesson.domainId==='prom_dom' &&
+  promotedTopic.lesson.position===4 &&
+  promotedTopic.lesson.sourceThreadId==='prom_thread_topic' &&
+  promotedTopic.lesson.audioBlob===null &&
+  promotedTopic.lesson.voice===null);
+check('promote topic: message stores generatedLessonId', storedTopicMessage.generatedLessonId===promotedTopic.lesson.id);
+const promotedAgain = await chat.promoteMessageToLesson({ messageId:'prom_msg_topic' });
+check('promote topic: duplicate promote returns existing lesson', promotedAgain.alreadyPromoted===true && promotedAgain.lesson.id===promotedTopic.lesson.id);
+
+// promote-to-lesson: one-off threads land Unfiled and still link back
+await db.dbPutInto('threads', chat.makeThread({ id:'prom_thread_oneoff', name:'Clean chat', attachedTo:null }));
+await db.dbPutInto('messages', chat.makeMessage({
+  id:'prom_msg_oneoff',
+  threadId:'prom_thread_oneoff',
+  role:'assistant',
+  content:'One-off answer becomes unfiled capture.',
+}));
+const promotedOneoff = await chat.promoteMessageToLesson({ messageId:'prom_msg_oneoff' });
+check('promote one-off: creates unfiled draft with source link',
+  promotedOneoff.lesson.status==='draft' &&
+  promotedOneoff.lesson.topicId===null &&
+  promotedOneoff.lesson.domainId===null &&
+  promotedOneoff.lesson.position===null &&
+  promotedOneoff.lesson.sourceThreadId==='prom_thread_oneoff');
+
+// promote-to-lesson: cheap Haiku title call when available, with cost logging
+keys.setStoredAnthropicKey('sk-ant-stored');
+keys.setKeyProviders({ anthropic: () => keys.getStoredAnthropicKey() });
+anthCalls=[];
+anthReply=()=>({content:[{type:'text',text:'  Better Captured Lesson. '}],usage:{input_tokens:7,output_tokens:3}});
+await db.dbPutInto('threads', chat.makeThread({ id:'prom_thread_titled', name:'Title chat', attachedTo:null }));
+await db.dbPutInto('messages', chat.makeMessage({
+  id:'prom_msg_titled',
+  threadId:'prom_thread_titled',
+  role:'assistant',
+  content:'A title-worthy answer.',
+}));
+const promotedTitled = await chat.promoteMessageToLesson({ messageId:'prom_msg_titled' });
+cl = await getAll('costLog');
+check('promote title: uses Haiku title call when key exists', promotedTitled.lesson.title==='Better Captured Lesson' && anthCalls[0].body.model===C.CLAUDE_MODELS.haiku);
+check('promote title: logs title cost', cl.some(e=>e.operation==='title'&&e.model===C.CLAUDE_MODELS.haiku&&e.threadId==='prom_thread_titled'));
+
 // ============ STATS (pure helpers for Domain/Topic/Lesson surfaces) ============
 const Sdomain = 'dom_s';
 const Stopics = [
