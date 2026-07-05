@@ -39,6 +39,7 @@ const api = await import('../src/lib/api.js');
 const cost = await import('../src/lib/cost.js');
 const engine = await import('../src/lib/engine.js');
 const chat = await import('../src/lib/chat.js');
+const curriculum = await import('../src/lib/curriculum.js');
 const C = await import('../src/lib/constants.js');
 const stats = await import('../src/lib/stats.js');
 
@@ -151,7 +152,7 @@ check('seed: 2 inbox (topicId null)', lessons.filter(l=>l.topicId==null).length=
 check('seed: text field, no sourceText', lessons.every(l=>typeof l.text==='string'&&l.sourceText===undefined));
 // factories
 const L = db.makeLesson({ title:'T', text:'x' });
-check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&L.domainId===null&&L.sourceThreadId===null&&typeof L.id==='string');
+check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&L.domainId===null&&L.sourceThreadId===null&&L.syllabusSlotId===null&&typeof L.id==='string');
 const T = db.makeTopic({ name:'N' });
 check('makeTopic defaults', T.domainId===null&&T.summary===null&&typeof T.id==='string');
 const D = db.makeDomain({ name:'D' });
@@ -390,6 +391,94 @@ const promotedTitled = await chat.promoteMessageToLesson({ messageId:'prom_msg_t
 cl = await getAll('costLog');
 check('promote title: uses Haiku title call when key exists', promotedTitled.lesson.title==='Better Captured Lesson' && anthCalls[0].body.model===C.CLAUDE_MODELS.haiku);
 check('promote title: logs title cost', cl.some(e=>e.operation==='title'&&e.model===C.CLAUDE_MODELS.haiku&&e.threadId==='prom_thread_titled'));
+
+// ============ CURRICULUM CORE ============
+const legacySyllabus = curriculum.normalizeSyllabus({ description:'Legacy description' });
+check('curriculum: legacy syllabus normalizes without data loss',
+  legacySyllabus.description==='Legacy description' &&
+  legacySyllabus.depth==='standard' &&
+  legacySyllabus.targetMinutes===8 &&
+  legacySyllabus.slots.length===0);
+const normalizedSyllabus = curriculum.makeSyllabus({
+  description:'A sequenced course',
+  depth:'deep',
+  targetMinutes:12,
+  slots:[
+    { id:'slot_b', title:'Second', brief:'Build on the opening.', position:2 },
+    { id:'slot_a', title:'First', brief:'Establish the foundation.', position:1 },
+  ],
+});
+check('curriculum: ordered stable slots',
+  normalizedSyllabus.slots[0].id==='slot_a' &&
+  normalizedSyllabus.slots[0].position===1 &&
+  normalizedSyllabus.slots[1].id==='slot_b' &&
+  normalizedSyllabus.slots[1].position===2);
+
+await db.dbPutDomain(db.makeDomain({ id:'curr_domain', name:'Curriculum Domain', purposeText:'Learn carefully.' }));
+keys.setStoredAnthropicKey('sk-ant-curriculum');
+keys.setKeyProviders({ anthropic: () => keys.getStoredAnthropicKey() });
+anthCalls=[];
+anthReply=()=>({
+  content:[{type:'text',text:JSON.stringify({
+    name:'A Designed Topic',
+    description:'A clear progression through the subject.',
+    slots:[
+      {title:'Foundations',brief:'Establish the essential concepts.'},
+      {title:'Applications',brief:'Apply the concepts to realistic cases.'},
+      {title:'Synthesis',brief:'Connect the ideas into a durable mental model.'},
+    ],
+  })}],
+  usage:{input_tokens:40,output_tokens:80},
+});
+const syllabusDraft = await curriculum.generateSyllabusDraft({
+  prompt:'Teach me the subject',
+  domainId:'curr_domain',
+  lessonCount:3,
+  depth:'deep',
+  targetMinutes:12,
+});
+cl = await getAll('costLog');
+check('curriculum: AI syllabus shape',
+  syllabusDraft.name==='A Designed Topic' &&
+  syllabusDraft.syllabus.depth==='deep' &&
+  syllabusDraft.syllabus.targetMinutes===12 &&
+  syllabusDraft.syllabus.slots.length===3);
+check('curriculum: syllabus call uses Sonnet and logs cost',
+  anthCalls[0].body.model===C.CLAUDE_MODELS.sonnet &&
+  cl.some(e=>e.operation==='syllabus'&&e.domainId==='curr_domain'));
+
+const curriculumTopic = db.makeTopic({
+  id:'curr_topic',
+  name:syllabusDraft.name,
+  domainId:'curr_domain',
+  syllabus:syllabusDraft.syllabus,
+});
+await db.dbPutTopic(curriculumTopic);
+anthCalls=[];
+anthReply=()=>({
+  content:[{type:'text',text:'This is a connected, audio-ready lesson script.'}],
+  usage:{input_tokens:30,output_tokens:60},
+});
+const builtLesson = await curriculum.buildLessonFromSlot({
+  topicId:'curr_topic',
+  slotId:syllabusDraft.syllabus.slots[0].id,
+});
+const storedCurriculumTopic = await db.dbGetTopic('curr_topic');
+check('curriculum: slot builds reviewable draft lesson',
+  builtLesson.status==='draft' &&
+  builtLesson.audioBlob===null &&
+  builtLesson.topicId==='curr_topic' &&
+  builtLesson.domainId==='curr_domain' &&
+  builtLesson.syllabusSlotId===syllabusDraft.syllabus.slots[0].id &&
+  builtLesson.position===1 &&
+  builtLesson.text.includes('audio-ready lesson script'));
+check('curriculum: built lesson links back to syllabus slot',
+  storedCurriculumTopic.syllabus.slots[0].lessonId===builtLesson.id);
+const builtAgain = await curriculum.buildLessonFromSlot({
+  topicId:'curr_topic',
+  slotId:syllabusDraft.syllabus.slots[0].id,
+});
+check('curriculum: repeated build returns linked lesson', builtAgain.id===builtLesson.id);
 
 // ============ STATS (pure helpers for Domain/Topic/Lesson surfaces) ============
 const Sdomain = 'dom_s';

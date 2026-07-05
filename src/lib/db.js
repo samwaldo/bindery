@@ -25,6 +25,7 @@ export function makeLesson(fields = {}) {
     topicId: fields.topicId !== undefined ? fields.topicId : null,
     domainId: fields.domainId !== undefined ? fields.domainId : null,
     sourceThreadId: fields.sourceThreadId !== undefined ? fields.sourceThreadId : null,
+    syllabusSlotId: fields.syllabusSlotId !== undefined ? fields.syllabusSlotId : null,
     position: fields.position !== undefined ? fields.position : null,
     previousLessonIds: fields.previousLessonIds || [],
     // audio (null when draft)

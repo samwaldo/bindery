@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.2 is shipped. Bindery now has persistent topic/one-off chat plus the first complete capture loop: assistant answer -> draft lesson -> reviewed Lesson detail -> deliberate audio render. TP-16.2.1 is the current usability repair pass before curriculum building moves to the center of the product.
+TP-16.2.1 is shipped. TP-16.3 Curriculum Core is the current build: describe a topic, draft and edit its ordered syllabus, build a reviewable lesson script directly from a slot, then render deliberately from Lesson detail.
 
 Shipped foundations:
 
@@ -31,6 +31,7 @@ Shipped foundations:
 - Additive domain `plate` field and plate-owned TP-15.4 surfaces.
 - Persistent topic/one-off chat foundation using the existing v3 `threads` and `messages` stores.
 - Promote-to-lesson and bidirectional lesson/source-conversation links.
+- TP-16.2.1 Studio usability repair, in-button generation progress, and audio-ready chat steering.
 
 ## Near-Term Sequence
 

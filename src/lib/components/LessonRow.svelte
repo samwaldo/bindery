@@ -6,7 +6,9 @@
 
   // Compact lesson row shared by Topic view and Library. Clicking the body opens
   // the Lesson detail at `lessonHref`; published rows get an inline play toggle.
-  let { item, lessonHref, showPosition = false } = $props();
+  let {
+    item, lessonHref, showPosition = false, filingLabel = '', filingPlate = 'yellow',
+  } = $props();
 
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
   function wordCount(t) { return (t || '').trim().split(/\s+/).filter(Boolean).length; }
@@ -51,6 +53,9 @@
       {#if isDraft}<span class="draft-badge">Draft</span>{:else if item.audioIsStale}<span class="draft-badge">stale</span>{/if}
     </div>
     <div class="lesson-row-meta">
+      {#if filingLabel}
+        <span class={`lesson-row-filing zone-${filingPlate}`}>{filingLabel}</span><span class="sep">·</span>
+      {/if}
       {#if isDraft}
         <span>~{wordCount(item.text)} words</span><span class="sep">·</span><span>not yet rendered</span>
       {:else}
