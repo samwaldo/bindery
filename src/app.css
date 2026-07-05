@@ -1607,25 +1607,34 @@
     left: 0;
     mix-blend-mode: multiply;
     position: absolute;
+    transform-origin: left center;
     top: 0;
     transition: width 0.35s ease;
   }
   .gen-btn-progress.indeterminate {
-    animation: gen-button-sweep 1.15s ease-in-out infinite;
+    animation: gen-button-fill 35s cubic-bezier(0.12, 0.72, 0.2, 1) forwards;
   }
-  @keyframes gen-button-sweep {
-    0% { transform: translateX(-110%); }
-    100% { transform: translateX(285%); }
+  @keyframes gen-button-fill {
+    0% { transform: scaleX(0.03); }
+    100% { transform: scaleX(0.94); }
   }
   @media (prefers-reduced-motion: reduce) {
     .gen-btn-progress.indeterminate {
-      animation-duration: 2.4s;
+      animation: none;
+      transform: scaleX(0.55);
     }
   }
 
   .key-banner {
     background: var(--yellow);
     color: var(--ink);
+  }
+  .key-banner .text-link {
+    display: inline;
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: 0;
+    word-spacing: 0;
   }
   .err {
     background: #fff4f4;
