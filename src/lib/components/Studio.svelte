@@ -68,7 +68,6 @@
   }
   function onAutoTitleChange() {
     autoTitleUserOverride = true;
-    if (studio.title.trim().length > 0 && autoTitle) autoTitle = false;
   }
 
   async function generateTitleFromText() {
@@ -258,6 +257,13 @@
   let errRetry = $state(null);
   function showError(msg, retry = null) { errMsg = msg; errRetry = retry; }
   function hideError() { errMsg = ''; errRetry = null; }
+  function showGenerationPreparation(label) {
+    gen.label = label;
+    gen.progressShown = true;
+    gen.progressIndeterminate = true;
+    gen.progressPct = 0;
+    gen.headerShown = true;
+  }
 
   // --- new session ---
   async function findSavedMatch() {
@@ -301,11 +307,13 @@
     hideError();
     const saveToTopicId = saveToValue || null;
     const saveToDomainId = selectedTopic()?.domainId || null;
-    if (autoTitle && !studio.title.trim()) await generateTitleFromText();
-
     genMode = 'gen';
     await beginGeneration();
     try {
+      if (autoTitle) {
+        showGenerationPreparation('Preparing title');
+        await generateTitleFromText();
+      }
       const model = MODELS.find(m => m.id === studio.model) || MODELS[0];
       const chunks = splitIntoChunks(text, model.maxChars);
       const buffers = [];
@@ -358,20 +366,21 @@
     hideError();
     const saveToTopicId = saveToValue || null;
     const saveToDomainId = selectedTopic()?.domainId || null;
-    if (autoTitle && !studio.title.trim()) await generateTitleFromText();
-
-    const el = player.audioEl;
-    if (el && !el.paused) el.pause();
-    resetStreamingState();
     genMode = 'stream';
     await beginGeneration();
-
-    const genStartedAt = new Date().toISOString();
-    const titleStr = studio.title.trim() || extractTitle(text) || 'Untitled';
-    const voiceUsed = studio.voice, modelUsed = studio.model, speedUsed = studio.speed;
-    const instructionsUsed = (modelUsed === 'gpt-4o-mini-tts' && studio.instructions.trim()) ? studio.instructions.trim() : '';
-
     try {
+      if (autoTitle) {
+        showGenerationPreparation('Preparing title');
+        await generateTitleFromText();
+      }
+      const el = player.audioEl;
+      if (el && !el.paused) el.pause();
+      resetStreamingState();
+
+      const genStartedAt = new Date().toISOString();
+      const titleStr = studio.title.trim() || extractTitle(text) || 'Untitled';
+      const voiceUsed = studio.voice, modelUsed = studio.model, speedUsed = studio.speed;
+      const instructionsUsed = (modelUsed === 'gpt-4o-mini-tts' && studio.instructions.trim()) ? studio.instructions.trim() : '';
       const chunks = splitForStreaming(text);
       streamingState.active = true;
       streamingState.totalChunks = chunks.length;
@@ -460,7 +469,7 @@
   </div>
 
   <div class="key-banner" class:shown={!keyState.openaiStored} id="keyBanner">
-    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={goSettings}>Add one in Settings</button>.
+    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={goSettings}>Open Settings</button>
   </div>
 
   <!-- Title -->
@@ -474,7 +483,7 @@
     </div>
     <div class="title-row">
       <input type="text" id="title" placeholder="Type a title or click Generate..." autocomplete="off" bind:value={studio.title} oninput={onTitleInput} />
-      <button class="title-gen-btn" id="genTitleBtn" title="Generate title from text using AI" disabled={genTitleWorking} onclick={generateTitleFromText}>
+      <button type="button" class="title-gen-btn" id="genTitleBtn" title="Generate title from text using AI" disabled={genTitleWorking || gen.active} onclick={generateTitleFromText}>
         {#if genTitleWorking}<div class="mini-spin"></div>{:else}<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.4 7.6L22 10l-7.6 2.4L12 20l-2.4-7.6L2 10l7.6-2.4L12 0z"/></svg>{/if}
         <span id="genTitleLabel">{genTitleWorking ? 'Working...' : 'Generate'}</span>
       </button>
@@ -629,15 +638,32 @@
 
   <!-- Generate buttons -->
   <div class="gen-btn-row">
-    <button class="gen-btn primary" id="genBtn" disabled={!canGenerate} onclick={generate}>
-      {#if genMode === 'gen'}<span class="spin"></span>{:else}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>{/if}
-      <span id="genLabel">{genMode === 'gen' ? gen.label : 'Generate'}</span>
+    <button class="gen-btn primary" class:generating={genMode === 'gen'} id="genBtn" disabled={!canGenerate} aria-busy={genMode === 'gen'} onclick={generate}>
+      {#if genMode === 'gen'}
+        <span
+          class="gen-btn-progress"
+          class:indeterminate={gen.progressIndeterminate}
+          style:width={gen.progressIndeterminate ? '100%' : `${gen.progressPct}%`}
+          aria-hidden="true"
+        ></span>
+      {/if}
+      <span class="gen-btn-content">
+        {#if genMode !== 'gen'}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>{/if}
+        <span id="genLabel">{genMode === 'gen' ? gen.label : 'Generate'}</span>
+      </span>
     </button>
-    <button class="gen-btn secondary" id="streamGenBtn" title="Start playing while remaining audio generates" disabled={!canGenerate} onclick={streamGenerate}>
-      {#if genMode === 'stream'}<span class="spin"></span>{:else}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>{/if}
-      <span id="streamGenLabel">{genMode === 'stream' ? gen.label : 'Stream + Generate'}</span>
+    <button class="gen-btn secondary" class:generating={genMode === 'stream'} id="streamGenBtn" title="Start playing while remaining audio generates" disabled={!canGenerate} aria-busy={genMode === 'stream'} onclick={streamGenerate}>
+      {#if genMode === 'stream'}
+        <span
+          class="gen-btn-progress"
+          class:indeterminate={gen.progressIndeterminate}
+          style:width={gen.progressIndeterminate ? '100%' : `${gen.progressPct}%`}
+          aria-hidden="true"
+        ></span>
+      {/if}
+      <span class="gen-btn-content">
+        {#if genMode !== 'stream'}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>{/if}
+        <span id="streamGenLabel">{genMode === 'stream' ? gen.label : 'Stream + Generate'}</span>
+      </span>
     </button>
-  </div>
-  <div class="gen-progress" class:shown={gen.progressShown} class:indeterminate={gen.progressIndeterminate} id="genProgress">
-    <div class="gen-progress-bar" id="genProgressBar" style="width:{gen.progressPct}%"></div>
   </div>
