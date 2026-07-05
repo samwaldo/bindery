@@ -3,6 +3,7 @@
   import { dbGetDomain, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, DEFAULT_DOMAIN_ID, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { domainStats, topicStats, topicsInDomain } from '../stats.js';
+  import { normalizeSyllabus } from '../curriculum.js';
   import { formatTime } from '../format.js';
   import NewTopicModal from './NewTopicModal.svelte';
   import NewDomainModal from './NewDomainModal.svelte';
@@ -82,14 +83,16 @@
     {:else}
       {#each sortedTopics as t (t.id)}
         {@const st = topicStats(lessons, t.id)}
+        {@const plannedCount = normalizeSyllabus(t.syllabus).slots.length}
+        {@const lessonCount = plannedCount || st.total}
         <button type="button" class="topic-card" onclick={() => go(`#home/topic/${encodeURIComponent(t.id)}`)}>
           <span class="spot-stamp topic-stamp">T</span>
           <span class="topic-card-body">
             <span class="topic-card-name">{t.name}</span>
             <span class="topic-card-meta">
-              <span>{st.total} lesson{st.total !== 1 ? 's' : ''}</span>
+              <span>{lessonCount} lesson{lessonCount !== 1 ? 's' : ''}</span>
               <span class="sep">·</span>
-              <span>{st.played}/{st.total} played</span>
+              <span>{st.published}/{lessonCount} audio ready</span>
               {#if st.drafts > 0}<span class="sep">·</span><span>{st.drafts} draft{st.drafts !== 1 ? 's' : ''}</span>{/if}
             </span>
           </span>

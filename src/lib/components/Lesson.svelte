@@ -2,8 +2,9 @@
   import { route, go } from '../stores/app.svelte.js';
   import {
     dbGetItem, dbGetTopic, dbGetDomain, dbGetAllTopics, normalizeDomainPlate,
-    dbUpdateItem, dbDeleteItem, dbGetOne,
+    dbUpdateItem, dbDeleteItem, dbGetOne, dbPutTopic,
   } from '../db.js';
+  import { normalizeSyllabus } from '../curriculum.js';
   import { player, loadItemIntoPlayer } from '../stores/player.svelte.js';
   import { studio } from '../stores/studio.svelte.js';
   import { openChatThread } from '../stores/chat.svelte.js';
@@ -190,7 +191,22 @@
   // --- move ---
   let moveOpen = $state(false);
   let moveTopics = $derived([...topics.filter(t => !t.archivedAt && !t.deletedAt)].sort((a, b) => (a.name || '').localeCompare(b.name || '')));
+  async function unlinkSyllabusSlot() {
+    if (!item.syllabusSlotId || !item.topicId) return;
+    const oldTopic = await dbGetTopic(item.topicId);
+    if (oldTopic) {
+      const syllabus = normalizeSyllabus(oldTopic.syllabus);
+      const slot = syllabus.slots.find(candidate => candidate.id === item.syllabusSlotId);
+      if (slot && slot.lessonId === item.id) {
+        slot.lessonId = null;
+        oldTopic.syllabus = syllabus;
+        await dbPutTopic(oldTopic);
+      }
+    }
+    item.syllabusSlotId = null;
+  }
   async function moveTo(topicId) {
+    if (topicId !== item.topicId) await unlinkSyllabusSlot();
     item.topicId = topicId;
     item.domainId = topicId ? (topics.find(t => t.id === topicId)?.domainId || null) : null;
     item.position = await computeNextPosition(topicId);
@@ -208,6 +224,7 @@
       confirmText: 'Delete',
       onConfirm: async () => {
         const back = backHref;
+        await unlinkSyllabusSlot();
         await dbDeleteItem(item.id);
         if (player.current && player.current.id === item.id) {
           player.audioEl && player.audioEl.pause();
