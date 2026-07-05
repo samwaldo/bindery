@@ -17,7 +17,7 @@ export const route = $state({
 // generation status. `active` drives the recording dot (any TTS generation,
 // incl. a library/lesson draft render). `headerShown` + `label` drive the header
 // "Generating · 0:00" status, which only the Studio generate paths show.
-// progress* drive the Studio progress bar.
+// progress* drive the active Studio generation button's fill.
 export const gen = $state({
   active: false, headerShown: false, label: 'Generating · 0:00',
   progressShown: false, progressIndeterminate: false, progressPct: 0,

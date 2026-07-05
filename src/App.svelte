@@ -15,7 +15,7 @@
   <div class="dot" id="statusDot" class:recording={gen.active}></div>
   <h1>Bindery</h1>
   <button type="button" class="header-gen-status" class:shown={gen.headerShown} id="headerGenStatus" title="Tap to jump to Studio" onclick={() => go('#studio')}>{gen.label}</button>
-  <span class="badge">TP-16.1</span>
+  <span class="badge">TP-16.2.1</span>
 </header>
 
 <Nav />
@@ -26,7 +26,7 @@
   <div class="tab-content" class:active={route.tab === 'library'} id="tab-library"><Library /></div>
   <div class="tab-content" class:active={route.tab === 'more'} id="tab-more"><More /></div>
 
-  <div class="footer-stamp">— Platen Magnetics · Test Press 16.1 —</div>
+  <div class="footer-stamp">— Platen Magnetics · Test Press 16.2.1 —</div>
 </main>
 
 <Player />

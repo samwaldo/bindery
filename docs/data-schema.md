@@ -123,7 +123,7 @@ Current fields:
 
 - `id`: string UUID
 - `timestamp`: ISO timestamp
-- `operation`: string such as `lesson_text`, `lesson_audio`, `lesson_summary`, `summary_thread`, `summary_topic`, `summary_domain`
+- `operation`: string such as `lesson_text`, `lesson_audio`, `lesson_summary`, `summary_thread`, `summary_topic`, `summary_domain`, `chat`, `title`
 - `model`: string
 - `inputTokens`, `outputTokens`, `charsGenerated`: numbers or null
 - `estimatedCost`: number
