@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.1 is the current build target. The app is now a Svelte + Vite Bindery surface with the Domain -> Topic -> Lesson structure, the Defaced Grid skin, and the first persistent chat foundation in place. TP-16.2 is the next product slice: promote-to-lesson and source links.
+TP-16.2 is shipped. Bindery now has persistent topic/one-off chat plus the first complete capture loop: assistant answer -> draft lesson -> reviewed Lesson detail -> deliberate audio render. TP-16.2.1 is the current usability repair pass before curriculum building moves to the center of the product.
 
 Shipped foundations:
 
@@ -30,7 +30,7 @@ Shipped foundations:
 - Netlify production deploy from `main`.
 - Additive domain `plate` field and plate-owned TP-15.4 surfaces.
 - Persistent topic/one-off chat foundation using the existing v3 `threads` and `messages` stores.
-- Lesson detail source-conversation slot is present but inert until TP-16.2.
+- Promote-to-lesson and bidirectional lesson/source-conversation links.
 
 ## Near-Term Sequence
 
@@ -48,16 +48,39 @@ Make the app organized around learning:
 
 Status: shipped through TP-15.4.
 
-### TP-16 - Chat Surface
+### TP-16.2.1 - Usability Repair
 
-Fill the structure with conversation:
+- Make explicit Studio auto-title re-enabling reliable.
+- Put generation progress on the active Generate button.
+- Prevent iOS focus zoom without disabling manual pinch zoom.
+- Keep chat replies in connected, audio-ready prose.
 
-- Persistent slide-over chat.
-- Topic-level and one-off threads.
-- Depth-1 forking.
-- Promote assistant messages to lessons.
-- All-chats index.
-- Summary updates and context composition through domain/topic/thread memory.
+### TP-16.3 - Curriculum Core
+
+- New Topic proposes an editable ordered syllabus.
+- Syllabus slots carry a title, objective/brief, and intended depth.
+- Topic view shows the sequence and its progress clearly.
+- Build a reviewable lesson script directly from a syllabus slot.
+- Render audio deliberately from Lesson detail; Studio is not part of the core path.
+
+### TP-16.4 - Generation Quality + Research
+
+- Select current drafting models by task.
+- Optional cited web research for syllabi and lesson scripts.
+- Stronger lesson-generation controls and output evaluation.
+
+### TP-16.5 - Home Flow
+
+- Continue listening.
+- Continue building unfinished topics.
+- Clear domain and New Topic entry points.
+- Keep Studio visible as a secondary manual workshop.
+
+Deferred beyond this sequence:
+
+- All Chats index.
+- Conversation forking.
+- General conversational discovery as a primary interface.
 
 ### TP-17 - Polish
 
@@ -75,7 +98,7 @@ Move from local-only, bring-your-own-key, single-browser storage toward a hosted
 - Sharing unit: MP3, MP3 plus transcript, recreatable settings, or whole curriculum.
 - Pricing: bring-your-own-key, hosted generation subscription, or both.
 - Sync: backend and auth, local-first CRDT, or encrypted sync.
-- Fork depth: ship depth 1 first, revisit only if it feels too tight.
+- Whether conversation forking is useful enough to build at all.
 - Default voice behavior: default profile vs last-used vs explicit per-flow defaults.
 
 ## Recent Decisions
@@ -85,5 +108,5 @@ Move from local-only, bring-your-own-key, single-browser storage toward a hosted
 - Infrastructure name is Bindery now; visible brand changes with TP-15/16 UI.
 - Chat lives at topic level plus a one-off lane; not at lesson level.
 - Chat access is a persistent slide-over, not a top-level nav item.
-- Forking is capped at depth 1 for the first version.
+- If forking returns, it remains capped at depth 1.
 - Inbox folds into Library as an unfiled filter in the new IA.

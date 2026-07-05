@@ -323,24 +323,6 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .gen-progress {
-    height: 3px; background: #1a1815;
-    border-radius: 2px; overflow: hidden; position: relative;
-    margin-top: -16px; display: none;
-  }
-  .gen-progress.shown { display: block; }
-  .gen-progress-bar {
-    height: 100%; background: #d97706;
-    width: 0%; transition: width 0.4s ease; border-radius: 2px;
-  }
-  .gen-progress.indeterminate .gen-progress-bar {
-    width: 35%; animation: stripe 1.6s ease-in-out infinite;
-  }
-  @keyframes stripe {
-    0%   { transform: translateX(-100%); }
-    100% { transform: translateX(285%); }
-  }
-
   /* === LIBRARY === */
   .library-controls {
     display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
@@ -1581,6 +1563,9 @@
     box-shadow: 6px 6px 0 var(--ink);
     font-family: var(--ui);
     font-weight: 700;
+    min-height: 58px;
+    overflow: hidden;
+    position: relative;
     text-transform: uppercase;
   }
   .gen-btn.primary {
@@ -1600,6 +1585,42 @@
   .settings-action-btn:disabled {
     opacity: 0.48;
     cursor: not-allowed;
+  }
+  .gen-btn.generating:disabled {
+    cursor: progress;
+    opacity: 1;
+  }
+  .gen-btn-content {
+    align-items: center;
+    display: inline-flex;
+    gap: 10px;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+  .gen-btn-progress {
+    background:
+      radial-gradient(circle at 2px 2px, rgba(26, 23, 20, 0.38) 1.25px, transparent 1.4px) 0 0 / 8px 8px,
+      var(--yellow);
+    border-right: 3px solid var(--ink);
+    bottom: 0;
+    left: 0;
+    mix-blend-mode: multiply;
+    position: absolute;
+    top: 0;
+    transition: width 0.35s ease;
+  }
+  .gen-btn-progress.indeterminate {
+    animation: gen-button-sweep 1.15s ease-in-out infinite;
+  }
+  @keyframes gen-button-sweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(285%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gen-btn-progress.indeterminate {
+      animation-duration: 2.4s;
+    }
   }
 
   .key-banner {
@@ -1712,23 +1733,6 @@
     color: var(--ink);
     font-family: var(--ui);
     font-weight: 700;
-  }
-
-  .gen-progress {
-    height: 18px;
-    background:
-      radial-gradient(circle at 2px 2px, var(--ink) 1.2px, transparent 1.3px) 0 0 / 8px 8px,
-      var(--bg-mat);
-    border: var(--contour);
-    border-radius: 0;
-    overflow: hidden;
-  }
-  .gen-progress-bar {
-    height: 100%;
-    background:
-      radial-gradient(circle at 2px 2px, rgba(255, 253, 244, 0.82) 1.2px, transparent 1.3px) 0 0 / 7px 7px,
-      var(--vermilion);
-    border-right: 2px solid var(--ink);
   }
 
   .bd-fine,
@@ -3499,6 +3503,14 @@
   }
 
   @media (max-width: 719px) {
+    textarea,
+    input[type="text"],
+    input[type="password"],
+    input[type="search"],
+    input[type="email"],
+    select {
+      font-size: 16px;
+    }
     .home-hero {
       align-items: flex-start;
       flex-direction: column;
