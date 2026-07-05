@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.2.1 is shipped. TP-16.3 Curriculum Core is the current build: describe a topic, draft and edit its ordered syllabus, build a reviewable lesson script directly from a slot, then render deliberately from Lesson detail.
+TP-16.3 Curriculum Core is shipped. TP-16.4 Generation Quality + Research is the current build: choose current Claude models for syllabus and lesson drafting, optionally ground them in cited web research, and preserve usage detail for the future cost dashboard.
 
 Shipped foundations:
 

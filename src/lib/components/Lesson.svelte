@@ -14,6 +14,7 @@
   import { isGenerating, beginGeneration, endGeneration, computeNextPosition } from '../generate.js';
   import { resolveRenderSettings, renderDraftAudio, renderErrorMessage, lastUsedRenderLabel } from '../render.js';
   import { formatTime, formatElapsed, formatBytes, formatCost } from '../format.js';
+  import { claudeModelLabel } from '../constants.js';
 
   // --- data ---
   let item = $state(null);
@@ -270,7 +271,12 @@
     {/if}
     <div class="lesson-status-line">
       {#if isDraft}
-        <span class="draft-badge">Draft</span><span>~{wordCount(item.text)} words · not yet rendered</span>
+        <span class="draft-badge">Draft</span>
+        <span>
+          ~{wordCount(item.text)} words · not yet rendered
+          {item.draftModel ? ` · ${claudeModelLabel(item.draftModel)}` : ''}
+          {item.researchSources?.length ? ` · ${item.researchSources.length} sources` : ''}
+        </span>
       {:else}
         {#if item.audioIsStale}<span class="draft-badge">stale</span>{/if}
         <span class="played-indicator" class:played={item.lastPlayedAt}></span>
@@ -346,6 +352,20 @@
       <div class="lesson-text-read">{item.text || ''}</div>
     {/if}
   </div>
+
+  {#if item.researchSources?.length}
+    <div class="lesson-research-section">
+      <div class="cap">Research sources</div>
+      <div class="lesson-source-list">
+        {#each item.researchSources as source, index (source.url)}
+          <a href={source.url} target="_blank" rel="noreferrer">
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <strong>{source.title}</strong>
+          </a>
+        {/each}
+      </div>
+    </div>
+  {/if}
 
   {#if !isDraft}
     <div class="lesson-meta-section">

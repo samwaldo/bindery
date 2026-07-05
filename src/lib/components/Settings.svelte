@@ -138,11 +138,12 @@
         generationSeconds: item.generationSeconds, fileSizeBytes: item.fileSizeBytes,
         createdAt: item.createdAt, lastPlayedAt: item.lastPlayedAt,
         audioRenderedAt: item.audioRenderedAt, audioIsStale: item.audioIsStale,
+        draftModel: item.draftModel, researchSources: item.researchSources,
         starred: item.starred,
         audioFile: item.audioBlob ? `audio/${buildExportAudioName(item)}` : null,
       }));
       zip.file('manifest.json', JSON.stringify({
-        platen_version: 'TP-12', exported_at: new Date().toISOString(), items: manifest,
+        platen_version: 'TP-16.4', exported_at: new Date().toISOString(), items: manifest,
       }, null, 2));
       const audioFolder = zip.folder('audio');
       items.forEach(item => { if (item.audioBlob) audioFolder.file(buildExportAudioName(item), item.audioBlob); });
@@ -191,6 +192,8 @@
           generationSeconds: isPublished ? (m.generationSeconds || 0) : null,
           fileSizeBytes: isPublished ? (m.fileSizeBytes || 0) : null,
           audioRenderedAt: isPublished ? (m.audioRenderedAt || m.createdAt) : null,
+          draftModel: m.draftModel || null,
+          researchSources: Array.isArray(m.researchSources) ? m.researchSources : [],
           lastPlayedAt: m.lastPlayedAt || null, starred: !!m.starred,
           createdAt: m.createdAt || new Date().toISOString(),
         });
@@ -362,7 +365,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Bindery TP-16.3 · Test Press 16.3<br>
+    Bindery TP-16.4 · Test Press 16.4<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

@@ -9,6 +9,7 @@
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { orderLessons, lessonsInTopic, topicStats } from '../stats.js';
   import { formatTime } from '../format.js';
+  import { claudeModelLabel } from '../constants.js';
   import LessonRow from './LessonRow.svelte';
   import NewTopicModal from './NewTopicModal.svelte';
 
@@ -144,7 +145,10 @@
       <div>
         <div class="cap">Syllabus</div>
         {#if syllabus.slots.length}
-          <div class="syllabus-meta">{syllabus.depth} · about {syllabus.targetMinutes} min per lesson</div>
+          <div class="syllabus-meta">
+            {syllabus.depth} · about {syllabus.targetMinutes} min · {claudeModelLabel(syllabus.lessonModel)}
+            {syllabus.researchEnabled ? ' · cited research' : ''}
+          </div>
         {/if}
       </div>
       <div class="syllabus-head-actions">
@@ -161,6 +165,17 @@
 
     {#if syllabus.description}
       <div class="syllabus-purpose">{syllabus.description}</div>
+    {/if}
+
+    {#if syllabus.sources.length}
+      <div class="research-source-strip">
+        <span class="cap">Syllabus sources</span>
+        <div>
+          {#each syllabus.sources as source (source.url)}
+            <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+          {/each}
+        </div>
+      </div>
     {/if}
 
     {#if buildError}
