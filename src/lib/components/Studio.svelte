@@ -469,7 +469,7 @@
   </div>
 
   <div class="key-banner" class:shown={!keyState.openaiStored} id="keyBanner">
-    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={goSettings}>Add one in Settings</button>.
+    No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={goSettings}>Open Settings</button>
   </div>
 
   <!-- Title -->
@@ -643,12 +643,12 @@
         <span
           class="gen-btn-progress"
           class:indeterminate={gen.progressIndeterminate}
-          style:width={gen.progressIndeterminate ? '38%' : `${gen.progressPct}%`}
+          style:width={gen.progressIndeterminate ? '100%' : `${gen.progressPct}%`}
           aria-hidden="true"
         ></span>
       {/if}
       <span class="gen-btn-content">
-        {#if genMode === 'gen'}<span class="spin"></span>{:else}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>{/if}
+        {#if genMode !== 'gen'}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>{/if}
         <span id="genLabel">{genMode === 'gen' ? gen.label : 'Generate'}</span>
       </span>
     </button>
@@ -657,12 +657,12 @@
         <span
           class="gen-btn-progress"
           class:indeterminate={gen.progressIndeterminate}
-          style:width={gen.progressIndeterminate ? '38%' : `${gen.progressPct}%`}
+          style:width={gen.progressIndeterminate ? '100%' : `${gen.progressPct}%`}
           aria-hidden="true"
         ></span>
       {/if}
       <span class="gen-btn-content">
-        {#if genMode === 'stream'}<span class="spin"></span>{:else}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>{/if}
+        {#if genMode !== 'stream'}<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>{/if}
         <span id="streamGenLabel">{genMode === 'stream' ? gen.label : 'Stream + Generate'}</span>
       </span>
     </button>

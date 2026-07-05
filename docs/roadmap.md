@@ -62,6 +62,7 @@ Status: shipped through TP-15.4.
 - Topic view shows the sequence and its progress clearly.
 - Build a reviewable lesson script directly from a syllabus slot.
 - Render audio deliberately from Lesson detail; Studio is not part of the core path.
+- Library All rows show a compact, plate-colored `DOMAIN / TOPIC` filing slug in their metadata; Unfiled remains explicit.
 
 ### TP-16.4 - Generation Quality + Research
 
