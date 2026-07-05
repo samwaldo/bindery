@@ -2,9 +2,9 @@
   import { route, go } from '../stores/app.svelte.js';
   import { chatUi, openChat, closeChat } from '../stores/chat.svelte.js';
   import { studio } from '../stores/studio.svelte.js';
-  import { dbGetTopic, dbGetDomain, dbGetItem, normalizeDomainPlate } from '../db.js';
+  import { dbGetTopic, dbGetDomain, dbGetItem, dbGetOne, normalizeDomainPlate } from '../db.js';
   import {
-    getRecentThreadForAttachment, getMessagesForThread, sendChatMessage, topicAttachment, listThreadsForAttachment,
+    getRecentThreadForAttachment, getMessagesForThread, sendChatMessage, topicAttachment, listThreadsForAttachment, promoteMessageToLesson,
   } from '../chat.js';
   import { getAnthropicKey } from '../keys.js';
   import { showToast } from '../stores/ui.svelte.js';
@@ -18,6 +18,7 @@
   let sending = $state(false);
   let err = $state('');
   let loading = $state(false);
+  let promotingId = $state(null);
   let loadTicket = 0;
 
   let zoneClass = $derived(domain ? `zone-${normalizeDomainPlate(domain.plate)}` : 'zone-yellow');
@@ -47,6 +48,30 @@
     loading = true;
     err = '';
     try {
+      if (chatUi.mode === 'thread' && chatUi.threadId) {
+        const thread = await dbGetOne('threads', chatUi.threadId);
+        if (ticket !== loadTicket) return;
+        activeThread = thread;
+        if (!thread) {
+          topic = null;
+          domain = null;
+          contextThreads = [];
+          messages = [];
+          err = 'Conversation not found.';
+          return;
+        }
+        if (thread.attachedTo?.type === 'topic') {
+          topic = await dbGetTopic(thread.attachedTo.id);
+          domain = topic?.domainId ? await dbGetDomain(topic.domainId) : null;
+        } else {
+          topic = null;
+          domain = null;
+        }
+        const attachedTo = topic ? topicAttachment(topic.id) : null;
+        contextThreads = await listThreadsForAttachment(attachedTo);
+        messages = await getMessagesForThread(thread.id);
+        return;
+      }
       const ctx = await readRouteContext(chatUi.mode);
       if (ticket !== loadTicket) return;
       topic = ctx.topic;
@@ -63,7 +88,7 @@
   }
 
   $effect(() => {
-    chatUi.requestId; chatUi.open; chatUi.mode; route.view; route.topicId; route.lessonId;
+    chatUi.requestId; chatUi.open; chatUi.mode; chatUi.threadId; route.view; route.topicId; route.lessonId;
     if (chatUi.open) reload();
   });
 
@@ -134,6 +159,29 @@
     go('#studio');
     showToast(topic ? `Loaded into Studio · Save to ${topic.name}` : 'Loaded into Studio');
   }
+
+  async function promote(message) {
+    if (!message?.id || promotingId) return;
+    promotingId = message.id;
+    err = '';
+    try {
+      const { lesson } = await promoteMessageToLesson({ messageId: message.id });
+      messages = activeThread ? await getMessagesForThread(activeThread.id) : messages;
+      showToast('Promoted to draft lesson', {
+        action: { label: 'View', onClick: () => go(`#home/lesson/${encodeURIComponent(lesson.id)}`) },
+      });
+    } catch (e) {
+      err = errorMessage(e);
+    } finally {
+      promotingId = null;
+    }
+  }
+
+  function jumpToLesson(id) {
+    if (!id) return;
+    closeChat();
+    go(`#home/lesson/${encodeURIComponent(id)}`);
+  }
 </script>
 
 <button
@@ -181,7 +229,14 @@
           <div class="chat-message-text">{message.content}</div>
           {#if message.role === 'assistant'}
             <div class="chat-message-actions">
-              <button type="button" onclick={() => sendToStudio(message)}>Send to Studio</button>
+              {#if message.generatedLessonId}
+                <button type="button" class="primary" onclick={() => jumpToLesson(message.generatedLessonId)}>→ lesson</button>
+              {:else}
+                <button type="button" class="primary" disabled={promotingId === message.id} onclick={() => promote(message)}>
+                  {promotingId === message.id ? 'Promoting...' : 'Promote'}
+                </button>
+                <button type="button" onclick={() => sendToStudio(message)}>Send to Studio</button>
+              {/if}
             </div>
           {/if}
         </div>
