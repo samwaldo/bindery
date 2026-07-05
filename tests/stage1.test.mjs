@@ -309,6 +309,10 @@ const cChat = await engine.composeContext({ operation:'chat', topicId:'tc', doma
 check('chat context injects domain memory', /domain memory marker/.test(cChat.system));
 check('chat context injects topic summary', /Current topic "Chat Topic": topic summary marker/.test(cChat.system));
 check('chat context injects thread summary', /Earlier in this conversation: thread memory marker/.test(cChat.system));
+check('chat prompt steers audio-ready spoken prose',
+  engine.PROMPTS.chatTutor.includes('connected, natural spoken prose') &&
+  engine.PROMPTS.chatTutor.includes('avoid headings') &&
+  engine.PROMPTS.chatTutor.includes('bullet points'));
 check('chat context caps recent messages at 10', cChat.messages.length===10 && cChat.messages[0].content==='chat message 2' && cChat.messages[9].content==='chat message 11');
 check('chat context routes to Sonnet', cChat.model===C.CLAUDE_MODELS.sonnet);
 const cOneoff = await engine.composeContext({ operation:'chat', topicId:null, domainId:null, threadId:null, userPrompt:'clean ask', contextMode:'universal' });

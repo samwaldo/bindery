@@ -1,4 +1,10 @@
 # Bindery — TP-16 Build Spec
+
+> **Sequencing update, 2026-07-05:** TP-16.1 and TP-16.2 shipped. Product testing moved
+> All Chats, forking, and general conversational discovery out of the near-term
+> sequence. The numbered TP-16.3–16.5 sections below are retained as historical
+> design context but are superseded by `docs/roadmap.md`. TP-16.3 is now the
+> curriculum-core syllabus -> reviewed script -> deliberate audio flow.
 ## Chat Surface + Promote-To-Lesson
 
 ---
