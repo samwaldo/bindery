@@ -1,68 +1,251 @@
 <script>
   import { go } from '../stores/app.svelte.js';
   import { dbPutTopic, makeTopic, ensureDefaultDomain } from '../db.js';
+  import {
+    generateSyllabusDraft, makeSyllabus, makeSyllabusSlot, normalizeSyllabus, SYLLABUS_DEPTHS,
+  } from '../curriculum.js';
   import { showToast } from '../stores/ui.svelte.js';
 
-  // Domain-aware topic creation. A name is required; an optional one-line
-  // description seeds the topic's syllabus so later lessons can build on it
-  // (the engine already reads topic.syllabus.description as context). The richer
-  // conversational syllabus is deferred to TP-16. Pass `domainId` to fix the
-  // domain (e.g. from a Domain view); otherwise a picker is shown.
-  let { open = false, domainId = null, domains = [], onClose, onSaved } = $props();
+  let {
+    open = false, domainId = null, domains = [], topic = null, onClose, onSaved,
+  } = $props();
 
+  let step = $state('brief');
+  let promptValue = $state('');
   let nameValue = $state('');
   let descValue = $state('');
   let pickedDomain = $state(null);
-  let nameInput;
+  let depthValue = $state('standard');
+  let targetMinutes = $state(8);
+  let lessonCount = $state(6);
+  let slots = $state([]);
+  let working = $state(false);
+  let errorMessage = $state('');
+  let promptInput = $state(null);
 
   let liveDomains = $derived(domains.filter(d => !d.archivedAt && !d.deletedAt));
+  let isEditing = $derived(!!topic);
 
   $effect(() => {
-    if (open) {
-      nameValue = ''; descValue = '';
-      pickedDomain = domainId || (liveDomains[0] && liveDomains[0].id) || null;
-      setTimeout(() => nameInput && nameInput.focus(), 30);
-    }
+    if (!open) return;
+    const syllabus = normalizeSyllabus(topic?.syllabus);
+    promptValue = syllabus.description || '';
+    nameValue = topic?.name || '';
+    descValue = syllabus.description;
+    pickedDomain = topic?.domainId || domainId || liveDomains[0]?.id || null;
+    depthValue = syllabus.depth;
+    targetMinutes = syllabus.targetMinutes;
+    lessonCount = syllabus.slots.length || 6;
+    slots = syllabus.slots.map(slot => ({ ...slot }));
+    step = topic && syllabus.slots.length ? 'review' : 'brief';
+    working = false;
+    errorMessage = '';
+    setTimeout(() => promptInput && promptInput.focus(), 30);
   });
 
   function close() { onClose && onClose(); }
+  function openSettings() { close(); go('#more/settings'); }
+
+  async function draftSyllabus() {
+    const prompt = promptValue.trim();
+    if (!prompt) { promptInput && promptInput.focus(); return; }
+    working = true;
+    errorMessage = '';
+    try {
+      const proposal = await generateSyllabusDraft({
+        prompt,
+        domainId: topic?.domainId || domainId || pickedDomain,
+        lessonCount,
+        depth: depthValue,
+        targetMinutes,
+      });
+      nameValue = proposal.name;
+      descValue = proposal.syllabus.description;
+      slots = proposal.syllabus.slots;
+      step = 'review';
+    } catch (error) {
+      errorMessage = error.message === 'NO_ANTHROPIC_KEY'
+        ? 'Set your Anthropic API key in Settings to draft a syllabus.'
+        : (error.message || 'Syllabus drafting failed.');
+    } finally {
+      working = false;
+    }
+  }
+
+  function startManually() {
+    const prompt = promptValue.trim();
+    nameValue = nameValue || prompt.split(/[.!?\n]/)[0].trim().slice(0, 72) || 'New topic';
+    descValue = descValue || prompt;
+    if (!slots.length) slots = [makeSyllabusSlot({ title: 'First lesson', brief: '' }, 0)];
+    step = 'review';
+    errorMessage = '';
+  }
+
+  function updateSlot(index, field, value) {
+    slots[index] = { ...slots[index], [field]: value };
+    slots = [...slots];
+  }
+
+  function moveSlot(index, delta) {
+    const target = index + delta;
+    if (target < 0 || target >= slots.length) return;
+    const next = [...slots];
+    [next[index], next[target]] = [next[target], next[index]];
+    slots = next.map((slot, i) => ({ ...slot, position: i + 1 }));
+  }
+
+  function removeSlot(index) {
+    slots = slots.filter((_, i) => i !== index)
+      .map((slot, i) => ({ ...slot, position: i + 1 }));
+  }
+
+  function addSlot() {
+    slots = [...slots, makeSyllabusSlot({ title: `Lesson ${slots.length + 1}` }, slots.length)];
+  }
+
   async function save() {
     const name = nameValue.trim();
-    if (!name) { nameInput && nameInput.focus(); return; }
-    let domId = domainId || pickedDomain;
+    if (!name) return;
+    let domId = topic?.domainId || domainId || pickedDomain;
     if (!domId) domId = (await ensureDefaultDomain()).id;
-    const desc = descValue.trim();
-    const topic = makeTopic({ name, domainId: domId, syllabus: desc ? { description: desc } : null });
-    await dbPutTopic(topic);
+    const syllabus = makeSyllabus({
+      description: descValue,
+      depth: depthValue,
+      targetMinutes,
+      slots: slots.map((slot, i) => ({ ...slot, position: i + 1 })),
+    });
+    const saved = topic
+      ? { ...topic, name, syllabus }
+      : makeTopic({ name, domainId: domId, syllabus });
+    await dbPutTopic(saved);
     close();
-    showToast('Topic created');
-    onSaved && onSaved(topic);
-    go(`#home/topic/${encodeURIComponent(topic.id)}`);
+    showToast(topic ? 'Syllabus saved' : 'Topic and syllabus created');
+    onSaved && onSaved(saved);
+    if (!topic) go(`#home/topic/${encodeURIComponent(saved.id)}`);
   }
-  function onKey(e) {
-    if (e.key === 'Escape') close();
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+
+  function onKey(event) {
+    if (event.key === 'Escape') close();
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      step === 'brief' ? draftSyllabus() : save();
+    }
   }
 </script>
 
-<div class="modal-backdrop" class:hidden={!open} role="presentation" onclick={(e) => { if (e.currentTarget === e.target) close(); }}>
-  <div class="modal create-modal" role="dialog" aria-modal="true" aria-label="New topic">
-    <div class="modal-title">New topic</div>
-    <div class="modal-body create-body">
-      <label class="cap create-label" for="topicNameInput">Topic name</label>
-      <input id="topicNameInput" type="text" bind:this={nameInput} bind:value={nameValue} placeholder="e.g. Pulling a clean shot" autocomplete="off" onkeydown={onKey} />
-      {#if !domainId && liveDomains.length > 1}
-        <label class="cap create-label" for="topicDomainSelect">Domain</label>
-        <select id="topicDomainSelect" bind:value={pickedDomain}>
-          {#each liveDomains as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
-        </select>
-      {/if}
-      <label class="cap create-label" for="topicDescInput">What do you want to learn? <span class="create-optional">(optional)</span></label>
-      <textarea id="topicDescInput" rows="3" bind:value={descValue} placeholder="A line on what this topic covers. Helps lessons build on each other." onkeydown={onKey}></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="settings-action-btn" onclick={close}>Cancel</button>
-      <button class="settings-action-btn primary" onclick={save}>Create topic</button>
-    </div>
+<div class="modal-backdrop" class:hidden={!open} role="presentation" onclick={(event) => { if (event.currentTarget === event.target) close(); }}>
+  <div class="modal curriculum-modal" role="dialog" aria-modal="true" aria-label={isEditing ? 'Edit syllabus' : 'New topic'}>
+    <div class="modal-title">{isEditing ? 'Edit syllabus' : 'New topic'}</div>
+
+    {#if step === 'brief'}
+      <div class="modal-body curriculum-brief">
+        <label class="cap create-label" for="topicPromptInput">What do you want to learn?</label>
+        <textarea
+          id="topicPromptInput"
+          rows="5"
+          bind:this={promptInput}
+          bind:value={promptValue}
+          placeholder="Describe the subject, your current level, and what you want to understand or be able to do."
+          onkeydown={onKey}
+        ></textarea>
+
+        {#if !topic && !domainId && liveDomains.length > 1}
+          <div class="cap create-label">Domain</div>
+          <div class="curriculum-domain-picks">
+            {#each liveDomains as domain (domain.id)}
+              <button type="button" class:active={pickedDomain === domain.id} onclick={() => pickedDomain = domain.id}>{domain.name}</button>
+            {/each}
+          </div>
+        {/if}
+
+        <div class="curriculum-options">
+          <div>
+            <div class="cap create-label">Depth</div>
+            <div class="curriculum-segments">
+              {#each SYLLABUS_DEPTHS as depth (depth.id)}
+                <button type="button" class:active={depthValue === depth.id} onclick={() => depthValue = depth.id}>{depth.label}</button>
+              {/each}
+            </div>
+          </div>
+          <label>
+            <span class="cap create-label">Lessons</span>
+            <input type="number" min="2" max="12" bind:value={lessonCount} />
+          </label>
+          <label>
+            <span class="cap create-label">Minutes each</span>
+            <input type="number" min="3" max="30" bind:value={targetMinutes} />
+          </label>
+        </div>
+
+        {#if errorMessage}
+          <div class="curriculum-error">
+            {errorMessage}
+            {#if errorMessage.includes('Settings')}<button type="button" class="text-link" onclick={openSettings}>Open Settings</button>{/if}
+          </div>
+        {/if}
+      </div>
+      <div class="modal-actions curriculum-actions">
+        <button class="settings-action-btn" onclick={close}>Cancel</button>
+        <button class="settings-action-btn" onclick={startManually}>Start manually</button>
+        <button class="settings-action-btn primary" disabled={working || !promptValue.trim()} onclick={draftSyllabus}>
+          {working ? 'Drafting syllabus...' : 'Draft syllabus'}
+        </button>
+      </div>
+    {:else}
+      <div class="modal-body curriculum-review">
+        <div class="curriculum-review-head">
+          <div>
+            <div class="cap">Proposed syllabus</div>
+            <div class="hint">Edit everything before creating lesson scripts.</div>
+          </div>
+          <button type="button" class="text-link" onclick={() => step = 'brief'}>Change brief</button>
+        </div>
+
+        <label class="cap create-label" for="topicNameInput">Topic name</label>
+        <input id="topicNameInput" type="text" bind:value={nameValue} placeholder="Topic name" onkeydown={onKey} />
+
+        <label class="cap create-label" for="topicDescInput">Course purpose</label>
+        <textarea id="topicDescInput" rows="3" bind:value={descValue} placeholder="What this course should accomplish" onkeydown={onKey}></textarea>
+
+        <div class="curriculum-outline-head">
+          <span class="cap">Lesson sequence</span>
+          <span class="curriculum-target">{depthValue} · ~{targetMinutes} min each</span>
+        </div>
+        <div class="curriculum-slot-editor">
+          {#each slots as slot, index (slot.id)}
+            <div class="curriculum-slot-edit">
+              <div class="curriculum-slot-number">{String(index + 1).padStart(2, '0')}</div>
+              <div class="curriculum-slot-fields">
+                <input
+                  type="text"
+                  value={slot.title}
+                  aria-label={`Lesson ${index + 1} title`}
+                  oninput={(event) => updateSlot(index, 'title', event.currentTarget.value)}
+                />
+                <textarea
+                  rows="2"
+                  value={slot.brief}
+                  aria-label={`Lesson ${index + 1} brief`}
+                  placeholder="What this lesson should teach and why it belongs here"
+                  oninput={(event) => updateSlot(index, 'brief', event.currentTarget.value)}
+                ></textarea>
+              </div>
+              <div class="curriculum-slot-tools">
+                <button type="button" aria-label="Move lesson up" disabled={index === 0} onclick={() => moveSlot(index, -1)}>↑</button>
+                <button type="button" aria-label="Move lesson down" disabled={index === slots.length - 1} onclick={() => moveSlot(index, 1)}>↓</button>
+                <button type="button" class="danger" aria-label="Remove lesson" onclick={() => removeSlot(index)}>×</button>
+              </div>
+            </div>
+          {/each}
+          <button type="button" class="curriculum-add-slot" onclick={addSlot}>+ Add lesson</button>
+        </div>
+      </div>
+      <div class="modal-actions curriculum-actions">
+        <button class="settings-action-btn" onclick={close}>Cancel</button>
+        <button class="settings-action-btn primary" disabled={!nameValue.trim() || slots.length === 0} onclick={save}>
+          {topic ? 'Save syllabus' : 'Create topic'}
+        </button>
+      </div>
+    {/if}
   </div>
 </div>

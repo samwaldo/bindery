@@ -3,27 +3,31 @@
   import {
     dbGetTopic, dbGetDomain, dbGetAllItems, dbUpdateItem, dbDeleteTopic, normalizeDomainPlate,
   } from '../db.js';
+  import { buildLessonFromSlot, normalizeSyllabus } from '../curriculum.js';
   import { player } from '../stores/player.svelte.js';
-  import { studio } from '../stores/studio.svelte.js';
   import { openChat } from '../stores/chat.svelte.js';
   import { showToast, showModal } from '../stores/ui.svelte.js';
   import { orderLessons, lessonsInTopic, topicStats } from '../stats.js';
   import { formatTime } from '../format.js';
   import LessonRow from './LessonRow.svelte';
+  import NewTopicModal from './NewTopicModal.svelte';
 
   let topic = $state(null);
   let domain = $state(null);
   let lessons = $state([]);
   let notFound = $state(false);
+  let syllabusOpen = $state(false);
+  let buildingSlotId = $state(null);
+  let buildError = $state('');
 
   async function reload() {
     const id = route.topicId;
     if (!id) return;
-    const t = await dbGetTopic(id);
-    if (!t) { topic = null; notFound = true; return; }
+    const loadedTopic = await dbGetTopic(id);
+    if (!loadedTopic) { topic = null; notFound = true; return; }
     notFound = false;
-    topic = t;
-    domain = t.domainId ? await dbGetDomain(t.domainId) : null;
+    topic = loadedTopic;
+    domain = loadedTopic.domainId ? await dbGetDomain(loadedTopic.domainId) : null;
     lessons = await dbGetAllItems();
   }
   $effect(() => {
@@ -33,33 +37,74 @@
 
   let orderedLessons = $derived(topic ? orderLessons(lessonsInTopic(lessons, topic.id)) : []);
   let stats = $derived(topic ? topicStats(lessons, topic.id) : { total: 0, played: 0, drafts: 0, listeningSeconds: 0 });
+  let syllabus = $derived(topic ? normalizeSyllabus(topic.syllabus) : normalizeSyllabus(null));
+  let linkedLessonIds = $derived(new Set(syllabus.slots.map(slot => slot.lessonId).filter(Boolean)));
+  let otherLessons = $derived(orderedLessons.filter(lesson => !linkedLessonIds.has(lesson.id)));
+  let nextPlannedSlot = $derived(syllabus.slots.find(slot => !slot.lessonId) || null);
+  let completedSlots = $derived(syllabus.slots.filter(slot => {
+    const lesson = slot.lessonId ? lessons.find(item => item.id === slot.lessonId) : null;
+    return lesson?.status === 'published';
+  }).length);
   let backHref = $derived(
     route.tab === 'library' ? '#library'
-    : (topic && topic.domainId ? `#home/domain/${encodeURIComponent(topic.domainId)}` : '#home')
+    : (topic?.domainId ? `#home/domain/${encodeURIComponent(topic.domainId)}` : '#home')
   );
   let backLabel = $derived(route.tab === 'library' ? 'Library' : (domain ? domain.name : 'Home'));
   let lessonHrefFor = $derived((id) => `#${route.tab}/lesson/${encodeURIComponent(id)}`);
   let zoneClass = $derived(domain ? `zone-${normalizeDomainPlate(domain.plate)}` : 'zone-cyan');
 
-  function addLesson() {
-    if (!topic) return;
-    studio.pendingSaveToTopic = topic.id;
-    go('#studio');
+  function lessonForSlot(slot) {
+    return slot.lessonId
+      ? lessons.find(item => item.id === slot.lessonId && item.topicId === topic.id) || null
+      : null;
   }
+
+  function slotStatus(slot) {
+    const lesson = lessonForSlot(slot);
+    if (!lesson) return 'Planned';
+    if (lesson.status !== 'published') return 'Script ready';
+    if (lesson.lastPlayedAt) return 'Played';
+    return 'Audio ready';
+  }
+
+  async function buildSlot(slot) {
+    if (!topic || buildingSlotId) return;
+    buildingSlotId = slot.id;
+    buildError = '';
+    try {
+      const lesson = await buildLessonFromSlot({ topicId: topic.id, slotId: slot.id });
+      player.lessonsBump++;
+      showToast('Lesson script ready');
+      go(lessonHrefFor(lesson.id));
+    } catch (error) {
+      buildError = error.message === 'NO_ANTHROPIC_KEY'
+        ? 'Set your Anthropic API key in Settings to build lesson scripts.'
+        : (error.message || 'Lesson generation failed.');
+    } finally {
+      buildingSlotId = null;
+    }
+  }
+
   function deleteTopic() {
     if (!topic) return;
-    const tid = topic.id;
+    const topicId = topic.id;
     const name = topic.name || 'this topic';
     showModal({
       title: 'Delete this topic?',
       body: `"${name}" will be deleted. Its lessons move to Unfiled — no audio is lost.`,
       confirmText: 'Delete topic',
       onConfirm: async () => {
-        const ls = (await dbGetAllItems()).filter(l => l.topicId === tid);
-        for (const l of ls) { l.topicId = null; l.domainId = null; l.position = null; await dbUpdateItem(l); }
-        await dbDeleteTopic(tid);
+        const topicLessons = (await dbGetAllItems()).filter(lesson => lesson.topicId === topicId);
+        for (const lesson of topicLessons) {
+          lesson.topicId = null;
+          lesson.domainId = null;
+          lesson.position = null;
+          lesson.syllabusSlotId = null;
+          await dbUpdateItem(lesson);
+        }
+        await dbDeleteTopic(topicId);
         player.lessonsBump++;
-        showToast(`Topic deleted · ${ls.length} lesson${ls.length !== 1 ? 's' : ''} moved to Unfiled`);
+        showToast(`Topic deleted · ${topicLessons.length} lesson${topicLessons.length !== 1 ? 's' : ''} moved to Unfiled`);
         go(backHref);
       },
     });
@@ -87,37 +132,106 @@
     </button>
   </div>
 
-  {#if topic.syllabus && topic.syllabus.description}
-    <div class="surface-blurb">{topic.syllabus.description}</div>
-  {/if}
-
   <div class="surface-stats">
-    <div class="stat"><span class="stat-num">{stats.total}</span><span class="stat-label">lesson{stats.total !== 1 ? 's' : ''}</span></div>
+    <div class="stat"><span class="stat-num">{syllabus.slots.length || stats.total}</span><span class="stat-label">lesson{(syllabus.slots.length || stats.total) !== 1 ? 's' : ''}</span></div>
+    <div class="stat"><span class="stat-num">{completedSlots}/{syllabus.slots.length || stats.total}</span><span class="stat-label">audio ready</span></div>
     <div class="stat"><span class="stat-num">{stats.played}</span><span class="stat-label">played</span></div>
-    {#if stats.drafts > 0}<div class="stat"><span class="stat-num">{stats.drafts}</span><span class="stat-label">draft{stats.drafts !== 1 ? 's' : ''}</span></div>{/if}
     {#if stats.listeningSeconds > 0}<div class="stat"><span class="stat-num">{formatTime(stats.listeningSeconds)}</span><span class="stat-label">audio</span></div>{/if}
   </div>
 
-  <div class="topic-chat-callout">
-    <div>
-      <div class="cap">Conversation</div>
-      <p>Ask questions inside this topic. Replies use the topic, domain memory, this thread, and recent messages.</p>
+  <section class="syllabus-section">
+    <div class="surface-section-head syllabus-head">
+      <div>
+        <div class="cap">Syllabus</div>
+        {#if syllabus.slots.length}
+          <div class="syllabus-meta">{syllabus.depth} · about {syllabus.targetMinutes} min per lesson</div>
+        {/if}
+      </div>
+      <div class="syllabus-head-actions">
+        <button type="button" class="surface-add-btn secondary" onclick={() => syllabusOpen = true}>
+          {syllabus.slots.length ? 'Edit syllabus' : 'Create syllabus'}
+        </button>
+        {#if nextPlannedSlot}
+          <button type="button" class="surface-add-btn" disabled={!!buildingSlotId} onclick={() => buildSlot(nextPlannedSlot)}>
+            {buildingSlotId === nextPlannedSlot.id ? 'Building script...' : 'Build next lesson'}
+          </button>
+        {/if}
+      </div>
     </div>
-    <button type="button" class="surface-add-btn" onclick={() => openChat('contextual')}>Open chat</button>
-  </div>
 
-  <div class="lesson-list">
-    {#if orderedLessons.length === 0}
-      <div class="topics-empty">
-        <div class="big">No lessons in this topic yet</div>
-        <button type="button" class="cta" onclick={addLesson}>+ Add lesson</button>
+    {#if syllabus.description}
+      <div class="syllabus-purpose">{syllabus.description}</div>
+    {/if}
+
+    {#if buildError}
+      <div class="curriculum-error">
+        {buildError}
+        {#if buildError.includes('Settings')}<button type="button" class="text-link" onclick={() => go('#more/settings')}>Open Settings</button>{/if}
+      </div>
+    {/if}
+
+    {#if syllabus.slots.length}
+      <div class="syllabus-sequence">
+        {#each syllabus.slots as slot (slot.id)}
+          {@const lesson = lessonForSlot(slot)}
+          <div class="syllabus-slot-row" class:linked={!!lesson}>
+            <div class="syllabus-slot-index">{String(slot.position).padStart(2, '0')}</div>
+            <div class="syllabus-slot-copy">
+              <div class="syllabus-slot-title">{slot.title}</div>
+              {#if slot.brief}<div class="syllabus-slot-brief">{slot.brief}</div>{/if}
+              <div class="syllabus-slot-state">{slotStatus(slot)}</div>
+            </div>
+            {#if lesson}
+              <button type="button" class="syllabus-slot-action" onclick={() => go(lessonHrefFor(lesson.id))}>
+                {lesson.status === 'published' ? 'Open lesson' : 'Review script'} →
+              </button>
+            {:else}
+              <button type="button" class="syllabus-slot-action build" disabled={!!buildingSlotId} onclick={() => buildSlot(slot)}>
+                {buildingSlotId === slot.id ? 'Building...' : 'Build script'}
+              </button>
+            {/if}
+          </div>
+        {/each}
       </div>
     {:else}
-      {#each orderedLessons as l (l.id)}
-        <LessonRow item={l} lessonHref={lessonHrefFor(l.id)} showPosition={true} />
-      {/each}
-      <button type="button" class="lesson-add-card" onclick={addLesson}>+ Add lesson</button>
+      <div class="topics-empty syllabus-empty">
+        <div class="big">This topic does not have a syllabus yet</div>
+        <div>Plan the sequence first, then build each script directly here.</div>
+        <button type="button" class="cta" onclick={() => syllabusOpen = true}>Create syllabus</button>
+      </div>
     {/if}
+  </section>
+
+  {#if otherLessons.length}
+    <section class="topic-other-lessons">
+      <div class="surface-section-head">
+        <div>
+          <div class="cap">{syllabus.slots.length ? 'Other lessons' : 'Existing lessons'}</div>
+          {#if syllabus.slots.length}<div class="hint">Lessons already in this topic but not linked to a syllabus slot.</div>{/if}
+        </div>
+      </div>
+      <div class="lesson-list">
+        {#each otherLessons as lesson (lesson.id)}
+          <LessonRow item={lesson} lessonHref={lessonHrefFor(lesson.id)} showPosition={true} />
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  <div class="topic-chat-callout">
+    <div>
+      <div class="cap">Topic assistant</div>
+      <p>Ask for help diagnosing a lesson or thinking through changes. Syllabus and script actions stay in the curriculum above.</p>
+    </div>
+    <button type="button" class="surface-add-btn secondary" onclick={() => openChat('contextual')}>Open assistant</button>
   </div>
 </div>
+
+<NewTopicModal
+  open={syllabusOpen}
+  {topic}
+  domainId={topic.domainId}
+  onClose={() => syllabusOpen = false}
+  onSaved={() => { syllabusOpen = false; reload(); }}
+/>
 {/if}

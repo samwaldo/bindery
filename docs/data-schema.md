@@ -43,7 +43,11 @@ Current fields:
 - `id`: string UUID
 - `name`: string
 - `domainId`: string or null
-- `syllabus`: object or null
+- `syllabus`: object or null. TP-16.3 shape:
+  - `description`: course purpose
+  - `depth`: `overview`, `standard`, or `deep`
+  - `targetMinutes`: intended listening length per lesson
+  - `slots`: ordered objects with `id`, `title`, `brief`, `position`, and `lessonId`
 - `summary`: string or null
 - `archivedAt`, `deletedAt`: optional timestamps
 - `createdAt`, `updatedAt`: ISO timestamps
@@ -63,6 +67,7 @@ Current fields:
 - `topicId`: string or null
 - `domainId`: string or null. Topic lessons mirror their topic's domain; unfiled lessons remain null.
 - `sourceThreadId`: string or null. Present for TP-16 source conversations; null in TP-15.
+- `syllabusSlotId`: string or null. Links a generated lesson script back to its syllabus slot.
 - `position`: number or null
 - `previousLessonIds`: array
 - `audioBlob`: Blob or null
@@ -123,7 +128,7 @@ Current fields:
 
 - `id`: string UUID
 - `timestamp`: ISO timestamp
-- `operation`: string such as `lesson_text`, `lesson_audio`, `lesson_summary`, `summary_thread`, `summary_topic`, `summary_domain`, `chat`, `title`
+- `operation`: string such as `lesson_text`, `lesson_audio`, `lesson_summary`, `summary_thread`, `summary_topic`, `summary_domain`, `chat`, `title`, `syllabus`
 - `model`: string
 - `inputTokens`, `outputTokens`, `charsGenerated`: numbers or null
 - `estimatedCost`: number
@@ -154,5 +159,6 @@ Exports are backup zips:
   - deletes nothing and keeps DB name `platen`
 - The code already uses UUID lesson ids, not TP-11 autoincrement numeric ids.
 - TP-15.3 (content surfaces) is UI-only: no schema change and no DB-version bump (stays v3). New Topic stores its optional description under `topic.syllabus.description`, an already-defined field the context engine reads.
+- TP-16.3 expands the existing unindexed `topic.syllabus` object and adds unindexed `lesson.syllabusSlotId`. IndexedDB remains v3.
 - TP-15.4 adds an optional `plate` field to domains and back-fills missing values at runtime. No index or DB-version bump is required.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.

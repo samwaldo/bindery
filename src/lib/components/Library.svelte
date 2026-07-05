@@ -3,6 +3,7 @@
   import { dbGetAllItems, dbGetAllTopics, dbGetAllDomains, ensureDefaultDomain, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
   import { isLive, unfiledLessons, topicStats } from '../stats.js';
+  import { normalizeSyllabus } from '../curriculum.js';
   import LessonRow from './LessonRow.svelte';
   import Topic from './Topic.svelte';
   import Lesson from './Lesson.svelte';
@@ -84,6 +85,15 @@
   });
   function domainName(id) { return domains.find(d => d.id === id)?.name || 'Domain'; }
   function domainPlate(id) { return normalizeDomainPlate(domains.find(d => d.id === id)?.plate); }
+  function topicForLesson(item) { return item.topicId ? topics.find(topic => topic.id === item.topicId) || null : null; }
+  function filingLabel(item) {
+    const topic = topicForLesson(item);
+    return topic ? `${domainName(topic.domainId)} / ${topic.name}` : 'Unfiled';
+  }
+  function filingPlate(item) {
+    const topic = topicForLesson(item);
+    return topic ? domainPlate(topic.domainId) : 'yellow';
+  }
 
   // Library is the cool archive (cyan); Unfiled flips the accent to yellow.
   let zoneClass = $derived(segment === 'inbox' ? 'zone-yellow' : 'zone-cyan');
@@ -150,14 +160,16 @@
       {:else}
         {#each topicCards as t (t.id)}
           {@const st = topicStats(lessons, t.id)}
+          {@const plannedCount = normalizeSyllabus(t.syllabus).slots.length}
+          {@const lessonCount = plannedCount || st.total}
           <button type="button" class={`topic-card zone-${domainPlate(t.domainId)}`} onclick={() => go(`#library/topic/${encodeURIComponent(t.id)}`)}>
             <span class="spot-stamp topic-stamp">T</span>
             <span class="topic-card-body">
               <span class="topic-card-name">{t.name}</span>
               <span class="topic-card-meta">
                 <span>{domainName(t.domainId)}</span><span class="sep">·</span>
-                <span>{st.total} lesson{st.total !== 1 ? 's' : ''}</span><span class="sep">·</span>
-                <span>{st.played}/{st.total} played</span>
+                <span>{lessonCount} lesson{lessonCount !== 1 ? 's' : ''}</span><span class="sep">·</span>
+                <span>{st.published}/{lessonCount} audio ready</span>
               </span>
             </span>
           </button>
@@ -173,7 +185,12 @@
       <div class="lib-empty"><div class="big">No matches</div><div>Try a different search or clear the filter.</div></div>
     {:else}
       {#each lessonList as item (item.id)}
-        <LessonRow {item} lessonHref={`#library/lesson/${encodeURIComponent(item.id)}`} />
+        <LessonRow
+          {item}
+          lessonHref={`#library/lesson/${encodeURIComponent(item.id)}`}
+          filingLabel={segment === 'all' ? filingLabel(item) : ''}
+          filingPlate={filingPlate(item)}
+        />
       {/each}
     {/if}
   </div>
