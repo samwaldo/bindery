@@ -3601,6 +3601,92 @@
     padding: 8px 10px;
     width: 100%;
   }
+  .curriculum-generation-options {
+    border-top: 3px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+    padding-top: 14px;
+  }
+  .curriculum-model-picks {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .curriculum-model-picks button {
+    background: #fffdf4;
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    cursor: pointer;
+    min-width: 0;
+    padding: 10px;
+    text-align: left;
+  }
+  .curriculum-model-picks button strong,
+  .curriculum-model-picks button span {
+    display: block;
+  }
+  .curriculum-model-picks button strong {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .curriculum-model-picks button span {
+    color: var(--slate);
+    font-family: var(--read);
+    font-size: 12px;
+    line-height: 1.35;
+    margin-top: 4px;
+  }
+  .curriculum-model-picks button.active {
+    background: var(--zone);
+    box-shadow: 4px 4px 0 var(--ink);
+    color: var(--zone-contrast);
+  }
+  .curriculum-model-picks button.active span {
+    color: var(--zone-contrast);
+  }
+  .curriculum-research-toggle {
+    align-items: center;
+    background: #fffdf4;
+    border: 2px dashed var(--ink);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  .curriculum-research-toggle.active {
+    border-style: solid;
+    box-shadow: 4px 4px 0 var(--zone);
+  }
+  .research-check {
+    align-items: center;
+    border: 2px solid var(--ink);
+    display: flex;
+    flex: 0 0 24px;
+    font-family: var(--mono);
+    font-weight: 700;
+    height: 24px;
+    justify-content: center;
+  }
+  .curriculum-research-toggle strong,
+  .curriculum-research-toggle small {
+    display: block;
+  }
+  .curriculum-research-toggle strong {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .curriculum-research-toggle small {
+    color: var(--slate);
+    font-family: var(--read);
+    font-size: 12px;
+    margin-top: 2px;
+  }
   .curriculum-actions {
     flex-wrap: wrap;
   }
@@ -3705,6 +3791,28 @@
     font-weight: 700;
     padding: 12px;
   }
+  .curriculum-research-sources,
+  .research-source-strip,
+  .lesson-research-section {
+    background: #fffdf4;
+    border-left: 5px solid var(--zone);
+    padding: 12px 14px;
+  }
+  .curriculum-research-sources {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .curriculum-research-sources a,
+  .research-source-strip a,
+  .lesson-source-list a {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--zone);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
 
   .syllabus-section {
     border-top: 4px solid var(--ink);
@@ -3732,6 +3840,53 @@
     line-height: 1.55;
     margin: 12px 0 16px;
     padding: 12px 14px;
+  }
+  .research-source-strip {
+    align-items: flex-start;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 130px 1fr;
+    margin: -6px 0 16px;
+  }
+  .research-source-strip > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .research-source-strip a {
+    font-family: var(--read);
+    font-size: 13px;
+  }
+  .lesson-research-section {
+    border-left-width: 0;
+    border-top: 4px solid var(--ink);
+    padding: 16px 0 0;
+  }
+  .lesson-source-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .lesson-source-list a {
+    align-items: baseline;
+    background: #fffdf4;
+    border: 2px solid var(--ink);
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 30px minmax(0, 1fr);
+    padding: 10px 12px;
+    text-decoration: none;
+  }
+  .lesson-source-list a span {
+    color: var(--zone);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .lesson-source-list a strong {
+    font-family: var(--read);
+    font-size: 14px;
   }
   .syllabus-sequence {
     display: flex;
@@ -3828,6 +3983,12 @@
     }
     .curriculum-options > div:first-child {
       grid-column: 1 / -1;
+    }
+    .curriculum-model-picks {
+      grid-template-columns: 1fr;
+    }
+    .research-source-strip {
+      grid-template-columns: 1fr;
     }
     .curriculum-slot-edit {
       grid-template-columns: 28px 1fr;
