@@ -28,21 +28,24 @@
   // --- browse controls ---
   let segment = $state(localStorage.getItem('platen_library_segment') || 'all');
   let searchQuery = $state('');
-  let sortKey = $state('newest');
   let sortOpen = $state(false);
   let starFilter = $state(false);
   function setSegment(s) { segment = s; localStorage.setItem('platen_library_segment', s); }
   const sortOptions = [
     { id: 'newest', label: 'Newest first' },
     { id: 'oldest', label: 'Oldest first' },
+    { id: 'recently-played', label: 'Recently played' },
     { id: 'unplayed-first', label: 'Unplayed first' },
     { id: 'title', label: 'Title (A-Z)' },
     { id: 'duration-desc', label: 'Duration (long-short)' },
     { id: 'duration-asc', label: 'Duration (short-long)' },
   ];
+  const storedSort = localStorage.getItem('platen_library_sort') || 'newest';
+  let sortKey = $state(sortOptions.some(option => option.id === storedSort) ? storedSort : 'newest');
   let sortLabel = $derived(sortOptions.find(o => o.id === sortKey)?.label || 'Newest first');
   function selectSort(id) {
     sortKey = id;
+    localStorage.setItem('platen_library_sort', id);
     sortOpen = false;
   }
 
@@ -59,6 +62,14 @@
     switch (sortKey) {
       case 'newest': out.sort((a, b) => b.createdAt.localeCompare(a.createdAt)); break;
       case 'oldest': out.sort((a, b) => a.createdAt.localeCompare(b.createdAt)); break;
+      case 'recently-played':
+        out.sort((a, b) => {
+          if (!a.lastPlayedAt && !b.lastPlayedAt) return b.createdAt.localeCompare(a.createdAt);
+          if (!a.lastPlayedAt) return 1;
+          if (!b.lastPlayedAt) return -1;
+          return b.lastPlayedAt.localeCompare(a.lastPlayedAt);
+        });
+        break;
       case 'unplayed-first':
         out.sort((a, b) => {
           if (!a.lastPlayedAt && b.lastPlayedAt) return -1;

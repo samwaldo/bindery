@@ -10,6 +10,7 @@
   import { orderLessons, lessonsInTopic, topicStats } from '../stats.js';
   import { formatTime } from '../format.js';
   import { claudeModelLabel } from '../constants.js';
+  import { readPinnedTopicIds, removePinnedTopic, togglePinnedTopic } from '../home.js';
   import LessonRow from './LessonRow.svelte';
   import NewTopicModal from './NewTopicModal.svelte';
 
@@ -20,6 +21,7 @@
   let syllabusOpen = $state(false);
   let buildingSlotId = $state(null);
   let buildError = $state('');
+  let pinnedToHome = $state(false);
 
   async function reload() {
     const id = route.topicId;
@@ -28,6 +30,7 @@
     if (!loadedTopic) { topic = null; notFound = true; return; }
     notFound = false;
     topic = loadedTopic;
+    pinnedToHome = readPinnedTopicIds().includes(loadedTopic.id);
     domain = loadedTopic.domainId ? await dbGetDomain(loadedTopic.domainId) : null;
     lessons = await dbGetAllItems();
   }
@@ -104,11 +107,19 @@
           await dbUpdateItem(lesson);
         }
         await dbDeleteTopic(topicId);
+        removePinnedTopic(topicId);
         player.lessonsBump++;
         showToast(`Topic deleted · ${topicLessons.length} lesson${topicLessons.length !== 1 ? 's' : ''} moved to Unfiled`);
         go(backHref);
       },
     });
+  }
+
+  function toggleHomePin() {
+    if (!topic) return;
+    const ids = togglePinnedTopic(topic.id);
+    pinnedToHome = ids.includes(topic.id);
+    showToast(pinnedToHome ? 'Pinned to Home' : 'Removed from Home');
   }
 </script>
 
@@ -128,6 +139,13 @@
       <h2 class="surface-title bleed-title" data-title={topic.name}>{topic.name}</h2>
     </div>
     <span class="spot-stamp topic-stamp">T</span>
+    <button
+      class="surface-icon-btn"
+      class:active={pinnedToHome}
+      aria-label={pinnedToHome ? 'Unpin topic from Home' : 'Pin topic to Home'}
+      title={pinnedToHome ? 'Unpin from Home' : 'Pin to Home'}
+      onclick={toggleHomePin}
+    >★</button>
     <button class="surface-icon-btn danger" aria-label="Delete topic" title="Delete topic" onclick={deleteTopic}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
     </button>
