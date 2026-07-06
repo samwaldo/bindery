@@ -1,11 +1,11 @@
 import {
   dbAddItem, dbGetAllItems, dbGetDomain, dbGetTopic, dbPutTopic, makeLesson, uuid,
 } from './db.js';
-import { callClaude } from './api.js';
-import { generateLessonText } from './engine.js';
-import { getAnthropicKey } from './keys.js';
+import { callAuthoringModel, generateLessonText } from './engine.js';
 import { logCost } from './cost.js';
-import { CLAUDE_MODELS, claudeCost } from './constants.js';
+import {
+  AUTHORING_MODELS, DEFAULT_AUTHORING_MODEL, authoringCost,
+} from './constants.js';
 
 export const SYLLABUS_DEPTHS = [
   { id: 'overview', label: 'Overview' },
@@ -26,6 +26,7 @@ export function makeSyllabusSlot(fields = {}, index = 0) {
 export function normalizeSyllabus(raw) {
   const syllabus = raw && typeof raw === 'object' ? raw : {};
   const depth = SYLLABUS_DEPTHS.some(d => d.id === syllabus.depth) ? syllabus.depth : 'standard';
+  const validModel = model => AUTHORING_MODELS.some(option => option.id === model);
   const targetMinutes = Math.min(30, Math.max(3, Number(syllabus.targetMinutes) || 8));
   const slots = Array.isArray(syllabus.slots)
     ? syllabus.slots.filter(slot => slot && typeof slot === 'object')
@@ -37,6 +38,10 @@ export function normalizeSyllabus(raw) {
     description: String(syllabus.description || '').trim(),
     depth,
     targetMinutes,
+    syllabusModel: validModel(syllabus.syllabusModel) ? syllabus.syllabusModel : DEFAULT_AUTHORING_MODEL,
+    lessonModel: validModel(syllabus.lessonModel) ? syllabus.lessonModel : DEFAULT_AUTHORING_MODEL,
+    researchEnabled: syllabus.researchEnabled === true,
+    sources: normalizeSources(syllabus.sources),
     slots,
   };
 }
@@ -50,15 +55,42 @@ function parseSyllabusJson(text) {
   const unfenced = trimmed
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/, '');
-  const parsed = JSON.parse(unfenced);
+  let parsed;
+  try {
+    parsed = JSON.parse(unfenced);
+  } catch {
+    const start = unfenced.indexOf('{');
+    const end = unfenced.lastIndexOf('}');
+    if (start < 0 || end <= start) throw new Error('Syllabus response was not valid JSON');
+    parsed = JSON.parse(unfenced.slice(start, end + 1));
+  }
   if (!parsed || typeof parsed !== 'object') throw new Error('Syllabus response was not an object');
   return parsed;
 }
 
+function normalizeSources(sources) {
+  if (!Array.isArray(sources)) return [];
+  const seen = new Set();
+  return sources
+    .filter(source => source && typeof source.url === 'string' && source.url.startsWith('http'))
+    .filter(source => {
+      if (seen.has(source.url)) return false;
+      seen.add(source.url);
+      return true;
+    })
+    .map(source => ({ url: source.url, title: String(source.title || source.url) }));
+}
+
 export async function generateSyllabusDraft({
-  prompt, domainId = null, lessonCount = 6, depth = 'standard', targetMinutes = 8,
+  prompt,
+  domainId = null,
+  lessonCount = 6,
+  depth = 'standard',
+  targetMinutes = 8,
+  syllabusModel = DEFAULT_AUTHORING_MODEL,
+  lessonModel = DEFAULT_AUTHORING_MODEL,
+  researchEnabled = true,
 }) {
-  if (!getAnthropicKey()) throw new Error('NO_ANTHROPIC_KEY');
   const domain = domainId ? await dbGetDomain(domainId) : null;
   const count = Math.min(12, Math.max(2, Number(lessonCount) || 6));
   const minutes = Math.min(30, Math.max(3, Number(targetMinutes) || 8));
@@ -66,26 +98,34 @@ export async function generateSyllabusDraft({
     'You design coherent listening-first curricula. Return only valid JSON with this exact shape: ' +
     '{"name":"short topic name","description":"two or three sentence course purpose",' +
     '"slots":[{"title":"lesson title","brief":"two or three sentences describing what this lesson teaches and how it advances the sequence"}]}. ' +
-    'Make the lessons cumulative, distinct, and substantive. Avoid filler, recap-only lessons, and vague titles.';
+    'Make the lessons cumulative, distinct, and substantive. Avoid filler, recap-only lessons, and vague titles. ' +
+    'Silently check the sequence for missing foundations, repetition, and an appropriate progression before returning the JSON.';
   const domainContext = domain
     ? `\nDomain: ${domain.name}\nDomain purpose: ${domain.purposeText || domain.seedPrompt || '(none)'}`
     : '';
   const user =
     `What the learner wants: ${prompt.trim()}${domainContext}\n` +
-    `Create exactly ${count} lessons. Depth: ${depth}. Target listening time per lesson: about ${minutes} minutes.`;
-  const model = CLAUDE_MODELS.sonnet;
-  const { text, usage } = await callClaude({
-    model,
+    `Create exactly ${count} lessons. Depth: ${depth}. Target listening time per lesson: about ${minutes} minutes.` +
+    (researchEnabled ? '\nUse current web research where it materially improves accuracy, coverage, or sequencing.' : '');
+  const validModel = AUTHORING_MODELS.some(option => option.id === syllabusModel)
+    ? syllabusModel
+    : DEFAULT_AUTHORING_MODEL;
+  const { text, usage, sources } = await callAuthoringModel({
+    model: validModel,
     system,
     messages: [{ role: 'user', content: user }],
     maxTokens: 3000,
+    research: researchEnabled,
   });
   await logCost({
     operation: 'syllabus',
-    model,
+    model: validModel,
     inputTokens: usage.input_tokens,
     outputTokens: usage.output_tokens,
-    estimatedCost: claudeCost(model, usage.input_tokens, usage.output_tokens),
+    webSearchRequests: usage.web_search_requests,
+    estimatedCost: authoringCost(validModel, usage.input_tokens, usage.output_tokens, {
+      webSearchRequests: usage.web_search_requests,
+    }),
     domainId,
   });
   const parsed = parseSyllabusJson(text);
@@ -97,17 +137,27 @@ export async function generateSyllabusDraft({
       description: parsed.description || prompt,
       depth,
       targetMinutes: minutes,
+      syllabusModel: validModel,
+      lessonModel: AUTHORING_MODELS.some(option => option.id === lessonModel)
+        ? lessonModel
+        : DEFAULT_AUTHORING_MODEL,
+      researchEnabled,
+      sources,
       slots,
     }),
   };
 }
 
 function lessonPrompt({ topic, syllabus, slot }) {
+  const targetWords = Math.round(syllabus.targetMinutes * 140);
+  const lowerWords = Math.round(targetWords * 0.85);
+  const upperWords = Math.round(targetWords * 1.15);
   return [
     `Write lesson ${slot.position} of ${syllabus.slots.length}: "${slot.title}".`,
     `Lesson brief: ${slot.brief || 'Develop this lesson as the next useful step in the syllabus.'}`,
     `Course purpose: ${syllabus.description || topic.name}.`,
     `Depth: ${syllabus.depth}. Target listening time: about ${syllabus.targetMinutes} minutes.`,
+    `Aim for roughly ${lowerWords}-${upperWords} words of connected spoken prose.`,
     'Produce the complete lesson script. It must stand on its own while advancing the sequence.',
   ].join('\n');
 }
@@ -129,19 +179,23 @@ export async function buildLessonFromSlot({ topicId, slotId }) {
     .filter(s => s.position < slot.position && s.lessonId)
     .map(s => s.lessonId)
     .filter(id => lessons.some(l => l.id === id));
-  const text = await generateLessonText({
+  const generated = await generateLessonText({
     prompt: lessonPrompt({ topic, syllabus, slot }),
     topicId: topic.id,
-    useOpus: false,
+    model: syllabus.lessonModel,
+    research: syllabus.researchEnabled,
+    includeMetadata: true,
   });
   const lesson = makeLesson({
     title: slot.title,
-    text,
+    text: generated.text,
     status: 'draft',
     topicId: topic.id,
     domainId: topic.domainId || null,
     sourceThreadId: null,
     syllabusSlotId: slot.id,
+    draftModel: generated.model,
+    researchSources: generated.sources,
     position: slot.position,
     previousLessonIds,
   });

@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.2.1 is shipped. TP-16.3 Curriculum Core is the current build: describe a topic, draft and edit its ordered syllabus, build a reviewable lesson script directly from a slot, then render deliberately from Lesson detail.
+TP-16.3 Curriculum Core is shipped. TP-16.4 Generation Quality + Research is the current build: choose current Anthropic or OpenAI models for syllabus and lesson drafting, allow current web research, and inspect local estimated usage.
 
 Shipped foundations:
 
@@ -27,6 +27,7 @@ Shipped foundations:
 - Voice profiles and previews.
 - IndexedDB v3 stores for domains, topics, lessons, threads, messages, and cost logs.
 - Claude-based drafting/context engine and OpenAI TTS generation.
+- Anthropic/OpenAI curriculum drafting with provider-native web research and quiet source preservation.
 - Netlify production deploy from `main`.
 - Additive domain `plate` field and plate-owned TP-15.4 surfaces.
 - Persistent topic/one-off chat foundation using the existing v3 `threads` and `messages` stores.
@@ -68,7 +69,8 @@ Status: shipped through TP-15.4.
 ### TP-16.4 - Generation Quality + Research
 
 - Select current drafting models by task.
-- Optional cited web research for syllabi and lesson scripts.
+- Allow current web research for syllabi and lesson scripts.
+- Show rough per-script model costs and a first local API Usage view.
 - Stronger lesson-generation controls and output evaluation.
 
 ### TP-16.5 - Home Flow
@@ -86,7 +88,7 @@ Deferred beyond this sequence:
 
 ### TP-17 - Polish
 
-- Cost dashboard using existing `costLog`.
+- Expand the local API Usage view into a fuller cost dashboard.
 - Modular Home.
 - Default landing setting.
 - Rough-edge cleanup from TP-15/16.

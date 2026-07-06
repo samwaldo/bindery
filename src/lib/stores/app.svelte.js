@@ -30,7 +30,7 @@ export function applyHash() {
   if (!hash) hash = localStorage.getItem('platen_active_tab') || 'home';
 
   // legacy short links → More panels
-  if (hash === 'voices' || hash === 'settings') {
+  if (hash === 'voices' || hash === 'settings' || hash === 'usage') {
     clearDrill();
     route.tab = 'more';
     route.view = 'more';
@@ -40,7 +40,7 @@ export function applyHash() {
     window.scrollTo(0, 0);
     return;
   }
-  const more = hash.match(/^more(?:\/(voices|settings))?$/);
+  const more = hash.match(/^more(?:\/(voices|settings|usage))?$/);
   if (more) {
     clearDrill();
     route.tab = 'more';

@@ -26,6 +26,8 @@ export function makeLesson(fields = {}) {
     domainId: fields.domainId !== undefined ? fields.domainId : null,
     sourceThreadId: fields.sourceThreadId !== undefined ? fields.sourceThreadId : null,
     syllabusSlotId: fields.syllabusSlotId !== undefined ? fields.syllabusSlotId : null,
+    draftModel: fields.draftModel || null,
+    researchSources: Array.isArray(fields.researchSources) ? fields.researchSources : [],
     position: fields.position !== undefined ? fields.position : null,
     previousLessonIds: fields.previousLessonIds || [],
     // audio (null when draft)

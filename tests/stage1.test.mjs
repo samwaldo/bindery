@@ -16,6 +16,12 @@ if (!globalThis.crypto || !globalThis.crypto.randomUUID) {
 // controllable fetch
 let anthCalls = [];
 let anthReply = () => ({ content: [{ type: 'text', text: 'OUT' }], usage: { input_tokens: 10, output_tokens: 20 } });
+let openaiTextCalls = [];
+let openaiTextReply = () => ({
+  status: 'completed',
+  output: [{ type: 'message', content: [{ type: 'output_text', text: 'OPENAI OUT', annotations: [] }] }],
+  usage: { input_tokens: 10, output_tokens: 20 },
+});
 let ttsCalls = [];
 globalThis.fetch = (url, opts) => {
   const u = String(url);
@@ -28,6 +34,12 @@ globalThis.fetch = (url, opts) => {
   if (u.includes('audio/speech')) {
     ttsCalls.push({ body: JSON.parse(opts.body), headers: opts.headers });
     return Promise.resolve({ ok: true, status: 200, arrayBuffer: () => Promise.resolve(new Uint8Array([0xFF, 0xFB, 0x90, 0x44]).buffer) });
+  }
+  if (u.includes('/v1/responses')) {
+    openaiTextCalls.push({ body: JSON.parse(opts.body), headers: opts.headers });
+    const r = openaiTextReply(openaiTextCalls.length);
+    if (r.__status && r.__status !== 200) return Promise.resolve({ ok: false, status: r.__status, json: () => Promise.resolve(r.__body || {}) });
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(r) });
   }
   return Promise.reject(new Error('unexpected fetch ' + u));
 };
@@ -152,7 +164,7 @@ check('seed: 2 inbox (topicId null)', lessons.filter(l=>l.topicId==null).length=
 check('seed: text field, no sourceText', lessons.every(l=>typeof l.text==='string'&&l.sourceText===undefined));
 // factories
 const L = db.makeLesson({ title:'T', text:'x' });
-check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&L.domainId===null&&L.sourceThreadId===null&&L.syllabusSlotId===null&&typeof L.id==='string');
+check('makeLesson defaults', L.status==='draft'&&L.audioBlob===null&&L.voice===null&&L.starred===false&&L.topicId===null&&L.domainId===null&&L.sourceThreadId===null&&L.syllabusSlotId===null&&L.draftModel===null&&Array.isArray(L.researchSources)&&typeof L.id==='string');
 const T = db.makeTopic({ name:'N' });
 check('makeTopic defaults', T.domainId===null&&T.summary===null&&typeof T.id==='string');
 const D = db.makeDomain({ name:'D' });
@@ -216,6 +228,24 @@ check('callClaude usage', r1.usage.input_tokens===11 && r1.usage.output_tokens==
 const h = anthCalls[0].headers;
 check('callClaude headers', h['x-api-key']==='sk-ant-stored' && h['anthropic-version']==='2023-06-01' && h['anthropic-dangerous-direct-browser-access']==='true' && h['content-type']==='application/json');
 check('callClaude max_tokens map', anthCalls[0].body.max_tokens===123);
+anthCalls=[];
+anthReply=()=>({
+  content:[
+    {type:'text',text:'I will check current sources.'},
+    {type:'web_search_tool_result',content:[{type:'web_search_result',url:'https://example.com/source',title:'Example source'}]},
+    {type:'text',text:'Researched answer',citations:[{type:'web_search_result_location',url:'https://example.com/source',title:'Example source'}]},
+  ],
+  usage:{input_tokens:30,output_tokens:40,server_tool_use:{web_search_requests:2}},
+});
+const researchTool = { type:'web_search_20260318', name:'web_search', max_uses:3, allowed_callers:['direct'] };
+const rResearch = await api.callClaude({
+  model:C.CLAUDE_MODELS.sonnet5,
+  messages:[{role:'user',content:'research this'}],
+  tools:[researchTool],
+});
+check('callClaude forwards research tools', anthCalls[0].body.tools[0].type==='web_search_20260318' && anthCalls[0].body.tools[0].max_uses===3);
+check('callClaude returns only final researched text', rResearch.text==='Researched answer');
+check('callClaude returns deduped sources + search usage', rResearch.sources.length===1 && rResearch.sources[0].url==='https://example.com/source' && rResearch.usage.web_search_requests===2);
 // no-key throw
 keys.clearStoredAnthropicKey(); keys.setKeyProviders({ anthropic: () => '' });
 let threw=false; try { await api.callClaude({model:'claude-sonnet-4-6',messages:[]}); } catch(e){ threw = (e.message==='NO_ANTHROPIC_KEY'); }
@@ -225,6 +255,45 @@ keys.setKeyProviders({ anthropic: () => keys.getStoredAnthropicKey() }); keys.se
 anthCalls=[]; let n=0; anthReply=()=>{ n++; return n===1 ? {__status:429,__body:{error:{message:'rate'}}} : {content:[{type:'text',text:'ok'}],usage:{input_tokens:1,output_tokens:1}}; };
 const r429 = await api.callClaude({ model:'claude-sonnet-4-6', messages:[{role:'user',content:'x'}] });
 check('callClaude retries on 429 then succeeds', r429.text==='ok' && anthCalls.length===2);
+// callOpenAIText
+keys.setStoredOpenAIKey('sk-openai-stored');
+keys.setKeyProviders({ openai: () => keys.getStoredOpenAIKey() });
+openaiTextCalls=[];
+openaiTextReply=()=>({
+  status:'completed',
+  output:[
+    {type:'web_search_call',action:{sources:[{type:'url',url:'https://example.com/openai',title:'OpenAI source'}]}},
+    {type:'message',content:[{type:'output_text',text:'OpenAI researched answer',annotations:[
+      {type:'url_citation',url:'https://example.com/openai',title:'OpenAI source'},
+    ]}]},
+  ],
+  usage:{input_tokens:13,output_tokens:21},
+});
+const openaiResearch = await api.callOpenAIText({
+  model:C.OPENAI_MODELS.flagship,
+  system:'Write clearly',
+  messages:[{role:'user',content:'research this'}],
+  maxTokens:321,
+  webSearch:true,
+});
+check('callOpenAIText Responses payload',
+  openaiTextCalls[0].body.model===C.OPENAI_MODELS.flagship &&
+  openaiTextCalls[0].body.instructions==='Write clearly' &&
+  openaiTextCalls[0].body.max_output_tokens===321 &&
+  openaiTextCalls[0].body.tools[0].type==='web_search' &&
+  openaiTextCalls[0].body.include[0]==='web_search_call.action.sources');
+check('callOpenAIText auth header', openaiTextCalls[0].headers.Authorization==='Bearer sk-openai-stored');
+check('callOpenAIText text, sources, usage',
+  openaiResearch.text==='OpenAI researched answer' &&
+  openaiResearch.sources.length===1 &&
+  openaiResearch.sources[0].url==='https://example.com/openai' &&
+  openaiResearch.usage.input_tokens===13 &&
+  openaiResearch.usage.output_tokens===21 &&
+  openaiResearch.usage.web_search_requests===1);
+keys.clearStoredOpenAIKey();
+let openaiThrew=false; try { await api.callOpenAIText({model:C.OPENAI_MODELS.mini,messages:[]}); } catch(e){ openaiThrew = (e.message==='NO_OPENAI_KEY'); }
+check('callOpenAIText throws NO_OPENAI_KEY', openaiThrew);
+keys.setStoredOpenAIKey('sk-openai-stored');
 // ttsGenerate
 ttsCalls=[]; const buf = await api.ttsGenerate({ apiKey:'sk-k', model:'gpt-4o-mini-tts', voice:'nova', input:'hi', speed:1.0, instructions:'calm' });
 check('ttsGenerate returns ArrayBuffer', buf instanceof ArrayBuffer);
@@ -238,6 +307,17 @@ await cost.logCost({ operation:'lesson_text', model:'claude-sonnet-4-6', inputTo
 let cl = await getAll('costLog');
 const last = cl.find(e => e.topicId==='t1' && e.operation==='lesson_text' && e.inputTokens===5);
 check('logCost writes full rec', last && last.model==='claude-sonnet-4-6'&&last.outputTokens===7&&!!last.id&&!!last.timestamp);
+await cost.logCost({ operation:'syllabus', model:C.CLAUDE_MODELS.sonnet5, inputTokens:10, outputTokens:20, webSearchRequests:2, estimatedCost:0.02 });
+cl = await getAll('costLog');
+const researchCost = cl.find(e => e.operation==='syllabus' && e.model===C.CLAUDE_MODELS.sonnet5 && e.webSearchRequests===2);
+check('logCost records provider + web searches', researchCost?.provider==='anthropic' && researchCost.webSearchRequests===2);
+check('Sonnet 5 promotional pricing changes on Sep 1', C.claudePricing(C.CLAUDE_MODELS.sonnet5, new Date('2026-08-01T00:00:00Z')).in===2 && C.claudePricing(C.CLAUDE_MODELS.sonnet5, new Date('2026-09-01T00:00:00Z')).in===3);
+check('authoring registry omits Sonnet 4.6 and includes OpenAI',
+  !C.AUTHORING_MODELS.some(model=>model.id===C.CLAUDE_MODELS.sonnet) &&
+  C.AUTHORING_MODELS.some(model=>model.id===C.OPENAI_MODELS.flagship) &&
+  C.AUTHORING_MODELS.some(model=>model.id===C.OPENAI_MODELS.mini));
+check('OpenAI authoring cost includes searches',
+  Math.abs(C.authoringCost(C.OPENAI_MODELS.flagship, 2000, 1000, {webSearchRequests:2}) - 0.06)<1e-9);
 await cost.logTtsCost({ model:'tts-1-hd', chars:2000, lessonId:'l1' });
 cl = await getAll('costLog');
 const tcost = cl.find(e => e.operation==='lesson_audio' && e.charsGenerated===2000 && e.lessonId==='l1');
@@ -269,9 +349,31 @@ anthReply=()=>({content:[{type:'text',text:'  a drafted lesson  '}],usage:{input
 const txt = await engine.generateLessonText({ prompt:'VC', topicId:null, useOpus:false });
 check('generateLessonText trims output', txt==='a drafted lesson');
 await engine.generateLessonText({ prompt:'VC', topicId:null, useOpus:true });
+openaiTextCalls=[];
+openaiTextReply=()=>({
+  status:'completed',
+  output:[
+    {type:'web_search_call',action:{sources:[{url:'https://example.com/gpt-lesson',title:'GPT lesson source'}]}},
+    {type:'message',content:[{type:'output_text',text:'  an OpenAI lesson  ',annotations:[]}]},
+  ],
+  usage:{input_tokens:20,output_tokens:40},
+});
+const openaiLesson = await engine.generateLessonText({
+  prompt:'Current lesson',
+  topicId:null,
+  model:C.OPENAI_MODELS.mini,
+  research:true,
+  includeMetadata:true,
+});
 cl = await getAll('costLog');
 const lt = cl.filter(e=>e.operation==='lesson_text');
-check('lesson_text sonnet+opus recorded', lt.some(e=>e.model===C.CLAUDE_MODELS.sonnet) && lt.some(e=>e.model===C.CLAUDE_MODELS.opus));
+check('lesson_text Sonnet 5 + Opus recorded', lt.some(e=>e.model===C.CLAUDE_MODELS.sonnet5) && lt.some(e=>e.model===C.CLAUDE_MODELS.opus));
+check('generateLessonText routes OpenAI + research',
+  openaiLesson.text==='an OpenAI lesson' &&
+  openaiLesson.model===C.OPENAI_MODELS.mini &&
+  openaiLesson.sources[0]?.url==='https://example.com/gpt-lesson' &&
+  openaiTextCalls[0].body.tools[0].type==='web_search' &&
+  lt.some(e=>e.model===C.OPENAI_MODELS.mini&&e.provider==='openai'&&e.webSearchRequests===1));
 // dormant summaries: seed domain/topic/thread/messages
 const did='d1';
 await db.dbPutInto('domains', { id:did, name:'Dom', purposeText:'p', summary:null, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
@@ -398,6 +500,9 @@ check('curriculum: legacy syllabus normalizes without data loss',
   legacySyllabus.description==='Legacy description' &&
   legacySyllabus.depth==='standard' &&
   legacySyllabus.targetMinutes===8 &&
+  legacySyllabus.syllabusModel===C.DEFAULT_AUTHORING_MODEL &&
+  legacySyllabus.lessonModel===C.DEFAULT_AUTHORING_MODEL &&
+  legacySyllabus.researchEnabled===false &&
   legacySyllabus.slots.length===0);
 const normalizedSyllabus = curriculum.makeSyllabus({
   description:'A sequenced course',
@@ -420,15 +525,15 @@ keys.setKeyProviders({ anthropic: () => keys.getStoredAnthropicKey() });
 anthCalls=[];
 anthReply=()=>({
   content:[{type:'text',text:JSON.stringify({
-    name:'A Designed Topic',
-    description:'A clear progression through the subject.',
-    slots:[
-      {title:'Foundations',brief:'Establish the essential concepts.'},
-      {title:'Applications',brief:'Apply the concepts to realistic cases.'},
-      {title:'Synthesis',brief:'Connect the ideas into a durable mental model.'},
-    ],
-  })}],
-  usage:{input_tokens:40,output_tokens:80},
+      name:'A Designed Topic',
+      description:'A clear progression through the subject.',
+      slots:[
+        {title:'Foundations',brief:'Establish the essential concepts.'},
+        {title:'Applications',brief:'Apply the concepts to realistic cases.'},
+        {title:'Synthesis',brief:'Connect the ideas into a durable mental model.'},
+      ],
+    }),citations:[{type:'web_search_result_location',url:'https://example.com/curriculum',title:'Curriculum source'}]}],
+  usage:{input_tokens:40,output_tokens:80,server_tool_use:{web_search_requests:1}},
 });
 const syllabusDraft = await curriculum.generateSyllabusDraft({
   prompt:'Teach me the subject',
@@ -436,16 +541,24 @@ const syllabusDraft = await curriculum.generateSyllabusDraft({
   lessonCount:3,
   depth:'deep',
   targetMinutes:12,
+  syllabusModel:C.CLAUDE_MODELS.sonnet5,
+  lessonModel:C.CLAUDE_MODELS.opus,
+  researchEnabled:true,
 });
 cl = await getAll('costLog');
 check('curriculum: AI syllabus shape',
   syllabusDraft.name==='A Designed Topic' &&
   syllabusDraft.syllabus.depth==='deep' &&
   syllabusDraft.syllabus.targetMinutes===12 &&
+  syllabusDraft.syllabus.syllabusModel===C.CLAUDE_MODELS.sonnet5 &&
+  syllabusDraft.syllabus.lessonModel===C.CLAUDE_MODELS.opus &&
+  syllabusDraft.syllabus.researchEnabled===true &&
+  syllabusDraft.syllabus.sources[0]?.url==='https://example.com/curriculum' &&
   syllabusDraft.syllabus.slots.length===3);
-check('curriculum: syllabus call uses Sonnet and logs cost',
-  anthCalls[0].body.model===C.CLAUDE_MODELS.sonnet &&
-  cl.some(e=>e.operation==='syllabus'&&e.domainId==='curr_domain'));
+check('curriculum: syllabus model + capped research tools + cost',
+  anthCalls[0].body.model===C.CLAUDE_MODELS.sonnet5 &&
+  anthCalls[0].body.tools[0].max_uses===3 &&
+  cl.some(e=>e.operation==='syllabus'&&e.domainId==='curr_domain'&&e.webSearchRequests===1));
 
 const curriculumTopic = db.makeTopic({
   id:'curr_topic',
@@ -456,8 +569,10 @@ const curriculumTopic = db.makeTopic({
 await db.dbPutTopic(curriculumTopic);
 anthCalls=[];
 anthReply=()=>({
-  content:[{type:'text',text:'This is a connected, audio-ready lesson script.'}],
-  usage:{input_tokens:30,output_tokens:60},
+  content:[{type:'text',text:'This is a connected, audio-ready lesson script.',citations:[
+    {type:'web_search_result_location',url:'https://example.com/lesson',title:'Lesson source'},
+  ]}],
+  usage:{input_tokens:30,output_tokens:60,server_tool_use:{web_search_requests:1}},
 });
 const builtLesson = await curriculum.buildLessonFromSlot({
   topicId:'curr_topic',
@@ -470,8 +585,13 @@ check('curriculum: slot builds reviewable draft lesson',
   builtLesson.topicId==='curr_topic' &&
   builtLesson.domainId==='curr_domain' &&
   builtLesson.syllabusSlotId===syllabusDraft.syllabus.slots[0].id &&
+  builtLesson.draftModel===C.CLAUDE_MODELS.opus &&
+  builtLesson.researchSources[0]?.url==='https://example.com/lesson' &&
   builtLesson.position===1 &&
   builtLesson.text.includes('audio-ready lesson script'));
+check('curriculum: lesson uses configured model + research tools',
+  anthCalls.at(-1).body.model===C.CLAUDE_MODELS.opus &&
+  anthCalls.at(-1).body.tools[0].type==='web_search_20260318');
 check('curriculum: built lesson links back to syllabus slot',
   storedCurriculumTopic.syllabus.slots[0].lessonId===builtLesson.id);
 const builtAgain = await curriculum.buildLessonFromSlot({
