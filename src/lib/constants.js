@@ -1,5 +1,5 @@
 // Shared configuration constants. Ported verbatim from platen-tp13_1.html.
-// Pure data + the Claude cost helper; no DOM, no side effects.
+// Pure data + provider cost helpers; no DOM, no side effects.
 
 export const VOICES = [
   { id: 'alloy',   label: 'Alloy',   desc: 'Neutral, balanced',     compat: ['tts-1','tts-1-hd','gpt-4o-mini-tts'] },
@@ -44,10 +44,43 @@ export const CLAUDE_MODELS = {
   sonnet5: 'claude-sonnet-5',
   opus:   'claude-opus-4-8',
 };
-export const CLAUDE_AUTHORING_MODELS = [
-  { id: CLAUDE_MODELS.sonnet, label: 'Sonnet 4.6', shortLabel: 'Sonnet 4.6', desc: 'Reliable and economical' },
-  { id: CLAUDE_MODELS.sonnet5, label: 'Sonnet 5', shortLabel: 'Sonnet 5', desc: 'Stronger drafting · recommended' },
-  { id: CLAUDE_MODELS.opus, label: 'Opus 4.8', shortLabel: 'Opus 4.8', desc: 'Deepest reasoning · slower' },
+export const OPENAI_MODELS = {
+  flagship: 'gpt-5.5',
+  mini: 'gpt-5.4-mini',
+};
+export const AUTHORING_MODELS = [
+  {
+    id: CLAUDE_MODELS.sonnet5,
+    provider: 'anthropic',
+    label: 'Sonnet 5',
+    shortLabel: 'Sonnet 5',
+    desc: 'Balanced · recommended',
+    costRange: '~$0.01–0.03',
+  },
+  {
+    id: CLAUDE_MODELS.opus,
+    provider: 'anthropic',
+    label: 'Opus 4.8',
+    shortLabel: 'Opus 4.8',
+    desc: 'Deepest reasoning · slower',
+    costRange: '~$0.03–0.06',
+  },
+  {
+    id: OPENAI_MODELS.flagship,
+    provider: 'openai',
+    label: 'GPT-5.5',
+    shortLabel: 'GPT-5.5',
+    desc: 'OpenAI flagship',
+    costRange: '~$0.04–0.07',
+  },
+  {
+    id: OPENAI_MODELS.mini,
+    provider: 'openai',
+    label: 'GPT-5.4 mini',
+    shortLabel: 'GPT-5.4 mini',
+    desc: 'Fastest · economical',
+    costRange: '~$0.01',
+  },
 ];
 export const DEFAULT_AUTHORING_MODEL = CLAUDE_MODELS.sonnet5;
 export const WEB_SEARCH_COST_PER_USE = 0.01;
@@ -58,6 +91,10 @@ export const CLAUDE_PRICING = {
   [CLAUDE_MODELS.sonnet]: { in: 3.00,  out: 15.00 },
   [CLAUDE_MODELS.sonnet5]: { in: 3.00, out: 15.00 },
   [CLAUDE_MODELS.opus]:   { in: 5.00,  out: 25.00 },
+};
+export const OPENAI_PRICING = {
+  [OPENAI_MODELS.flagship]: { in: 5.00, out: 30.00 },
+  [OPENAI_MODELS.mini]: { in: 0.75, out: 4.50 },
 };
 
 export function claudePricing(model, at = new Date()) {
@@ -73,7 +110,18 @@ export function claudeCost(model, inputTokens, outputTokens, options = {}) {
   return tokenCost + ((options.webSearchRequests || 0) * WEB_SEARCH_COST_PER_USE);
 }
 
-export function claudeModelLabel(model) {
-  return CLAUDE_AUTHORING_MODELS.find(option => option.id === model)?.shortLabel
+export function authoringCost(model, inputTokens, outputTokens, options = {}) {
+  if (OPENAI_PRICING[model]) {
+    const p = OPENAI_PRICING[model];
+    const tokenCost = ((inputTokens || 0) * p.in + (outputTokens || 0) * p.out) / 1_000_000;
+    return tokenCost + ((options.webSearchRequests || 0) * WEB_SEARCH_COST_PER_USE);
+  }
+  return claudeCost(model, inputTokens, outputTokens, options);
+}
+
+export function authoringModelLabel(model) {
+  return AUTHORING_MODELS.find(option => option.id === model)?.shortLabel
     || (model === CLAUDE_MODELS.haiku ? 'Haiku 4.5' : model || 'Claude');
 }
+
+export const claudeModelLabel = authoringModelLabel;

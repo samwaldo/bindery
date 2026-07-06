@@ -5,7 +5,7 @@
     generateSyllabusDraft, makeSyllabus, makeSyllabusSlot, normalizeSyllabus, SYLLABUS_DEPTHS,
   } from '../curriculum.js';
   import {
-    CLAUDE_AUTHORING_MODELS, DEFAULT_AUTHORING_MODEL, claudeModelLabel,
+    AUTHORING_MODELS, DEFAULT_AUTHORING_MODEL, authoringModelLabel,
   } from '../constants.js';
   import { showToast } from '../stores/ui.svelte.js';
 
@@ -23,7 +23,7 @@
   let lessonCount = $state(6);
   let syllabusModel = $state(DEFAULT_AUTHORING_MODEL);
   let lessonModel = $state(DEFAULT_AUTHORING_MODEL);
-  let researchEnabled = $state(false);
+  let researchEnabled = $state(true);
   let sources = $state([]);
   let slots = $state([]);
   let working = $state(false);
@@ -45,7 +45,7 @@
     lessonCount = syllabus.slots.length || 6;
     syllabusModel = topic ? syllabus.syllabusModel : DEFAULT_AUTHORING_MODEL;
     lessonModel = topic ? syllabus.lessonModel : DEFAULT_AUTHORING_MODEL;
-    researchEnabled = topic ? syllabus.researchEnabled : false;
+    researchEnabled = topic ? syllabus.researchEnabled : true;
     sources = topic ? syllabus.sources : [];
     slots = syllabus.slots.map(slot => ({ ...slot }));
     step = topic && syllabus.slots.length ? 'review' : 'brief';
@@ -56,6 +56,7 @@
 
   function close() { onClose && onClose(); }
   function openSettings() { close(); go('#more/settings'); }
+  function openUsage() { close(); go('#more/usage'); }
 
   async function draftSyllabus() {
     const prompt = promptValue.trim();
@@ -80,7 +81,9 @@
       step = 'review';
     } catch (error) {
       errorMessage = error.message === 'NO_ANTHROPIC_KEY'
-        ? 'Set your Anthropic API key in Settings to draft a syllabus.'
+        ? 'Set your Anthropic API key in Settings to use that model.'
+        : error.message === 'NO_OPENAI_KEY'
+          ? 'Set your OpenAI API key in Settings to use that model.'
         : (error.message || 'Syllabus drafting failed.');
     } finally {
       working = false;
@@ -200,9 +203,11 @@
           <div>
             <div class="cap create-label">Syllabus model</div>
             <div class="curriculum-model-picks">
-              {#each CLAUDE_AUTHORING_MODELS as model (model.id)}
+              {#each AUTHORING_MODELS as model (model.id)}
                 <button type="button" class:active={syllabusModel === model.id} onclick={() => syllabusModel = model.id}>
-                  <strong>{model.label}</strong><span>{model.desc}</span>
+                  <strong>{model.label}</strong>
+                  <span>{model.desc}</span>
+                  <small>{model.costRange} per 5-min script</small>
                 </button>
               {/each}
             </div>
@@ -210,9 +215,11 @@
           <div>
             <div class="cap create-label">Lesson model</div>
             <div class="curriculum-model-picks">
-              {#each CLAUDE_AUTHORING_MODELS as model (model.id)}
+              {#each AUTHORING_MODELS as model (model.id)}
                 <button type="button" class:active={lessonModel === model.id} onclick={() => lessonModel = model.id}>
-                  <strong>{model.label}</strong><span>{model.desc}</span>
+                  <strong>{model.label}</strong>
+                  <span>{model.desc}</span>
+                  <small>{model.costRange} per 5-min script</small>
                 </button>
               {/each}
             </div>
@@ -225,7 +232,10 @@
             onclick={() => researchEnabled = !researchEnabled}
           >
             <span class="research-check">{researchEnabled ? '✓' : ''}</span>
-            <span><strong>Cited web research</strong><small>Optional · up to 3 searches per draft</small></span>
+            <span><strong>Allow web research</strong><small>Uses current information when it helps.</small></span>
+          </button>
+          <button type="button" class="curriculum-cost-link" onclick={openUsage}>
+            Compare models and costs →
           </button>
         </div>
 
@@ -262,7 +272,7 @@
         <div class="curriculum-outline-head">
           <span class="cap">Lesson sequence</span>
           <span class="curriculum-target">
-            {depthValue} · ~{targetMinutes} min · {claudeModelLabel(lessonModel)}{researchEnabled ? ' · research' : ''}
+            {depthValue} · ~{targetMinutes} min · {authoringModelLabel(lessonModel)}{researchEnabled ? ' · research' : ''}
           </span>
         </div>
         <div class="curriculum-slot-editor">
