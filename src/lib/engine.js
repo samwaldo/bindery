@@ -5,9 +5,11 @@ import {
   dbGetTopic, dbGetOne, dbGetAll, dbGetAllItems, dbGetAllTopics,
   dbUpdateItem, dbPutInto, dbPutTopic,
 } from './db.js';
-import { callClaude } from './api.js';
+import { callClaude, callOpenAIText } from './api.js';
 import { logCost } from './cost.js';
-import { CLAUDE_MODELS, claudeCost } from './constants.js';
+import {
+  AUTHORING_MODELS, CLAUDE_MODELS, DEFAULT_AUTHORING_MODEL, authoringCost, claudeCost,
+} from './constants.js';
 
 export { callClaude }; // re-exported for the dev hook / convenience
 
@@ -18,7 +20,9 @@ export const PROMPTS = {
     "Write natural spoken prose — no bullet points, headers, numbered lists, or other " +
     "visual formatting. Use smooth transitions and verbal signposting where it helps the " +
     "ear follow along. Spell out anything that would otherwise rely on being seen. Beyond " +
-    "that, write as clearly and substantively as you naturally would.",
+    "that, write as clearly and substantively as you naturally would. Before returning the " +
+    "script, silently check that it has a purposeful opening, a cumulative explanation, useful " +
+    "examples, and a satisfying close. Return only the finished spoken script.",
   lessonSummary:
     "Summarize this lesson in 1-2 sentences for use as context when generating later lessons. " +
     "Just the summary, no preamble.",
@@ -45,6 +49,29 @@ export const PROMPTS = {
     "several ideas matter, explain each with context and use verbal transitions so the listener can " +
     "follow without seeing the page.",
 };
+
+export function makeResearchTools(enabled) {
+  if (!enabled) return undefined;
+  return [{
+    type: 'web_search_20260318',
+    name: 'web_search',
+    max_uses: 3,
+    allowed_callers: ['direct'],
+  }];
+}
+
+export async function callAuthoringModel({ model, system, messages, maxTokens, research = false }) {
+  if (String(model).startsWith('gpt-')) {
+    return callOpenAIText({ model, system, messages, maxTokens, webSearch: research });
+  }
+  return callClaude({
+    model,
+    system,
+    messages,
+    maxTokens,
+    tools: makeResearchTools(research),
+  });
+}
 
 // --- contextMode resolution (engine design rules) ---
 export async function resolveContextMode(mode, { topicId, domainId }) {
@@ -190,20 +217,38 @@ export async function composeContext({ operation, topicId, domainId, threadId, u
 // --- generation functions (thin wrappers over compose + call) ---
 
 // LIVE: what "Draft with AI" calls.
-export async function generateLessonText({ prompt, topicId, useOpus }) {
+export async function generateLessonText({
+  prompt, topicId, useOpus = false, model = null, research = false, includeMetadata = false,
+}) {
   const topic = topicId ? await dbGetTopic(topicId) : null;
   const domainId = topic?.domainId || null;
   const composed = await composeContext({ operation: 'lesson', topicId, domainId, userPrompt: prompt, contextMode: 'universal' });
-  const model = useOpus ? CLAUDE_MODELS.opus : CLAUDE_MODELS.sonnet;
-  const { text, usage } = await callClaude({ model, system: composed.system, messages: composed.messages, maxTokens: 4096 });
+  const requestedModel = model || (useOpus ? CLAUDE_MODELS.opus : DEFAULT_AUTHORING_MODEL);
+  const selectedModel = AUTHORING_MODELS.some(option => option.id === requestedModel)
+    ? requestedModel
+    : DEFAULT_AUTHORING_MODEL;
+  const system = research
+    ? `${composed.system}\n\nUse web research when it improves factual accuracy or currency. Keep citations out of the spoken script; source links are displayed separately.`
+    : composed.system;
+  const { text, usage, sources } = await callAuthoringModel({
+    model: selectedModel,
+    system,
+    messages: composed.messages,
+    maxTokens: 4096,
+    research,
+  });
   await logCost({
-    operation: 'lesson_text', model,
+    operation: 'lesson_text', model: selectedModel,
     inputTokens: usage.input_tokens, outputTokens: usage.output_tokens,
-    estimatedCost: claudeCost(model, usage.input_tokens, usage.output_tokens),
+    webSearchRequests: usage.web_search_requests,
+    estimatedCost: authoringCost(selectedModel, usage.input_tokens, usage.output_tokens, {
+      webSearchRequests: usage.web_search_requests,
+    }),
     topicId: topicId || null,
     domainId,
   });
-  return (text || '').trim();
+  const trimmed = (text || '').trim();
+  return includeMetadata ? { text: trimmed, sources, model: selectedModel } : trimmed;
 }
 
 // LIVE (lazy): short summary of a lesson, stored back for prior-lesson context.

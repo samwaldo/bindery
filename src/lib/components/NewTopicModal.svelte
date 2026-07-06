@@ -4,6 +4,9 @@
   import {
     generateSyllabusDraft, makeSyllabus, makeSyllabusSlot, normalizeSyllabus, SYLLABUS_DEPTHS,
   } from '../curriculum.js';
+  import {
+    AUTHORING_MODELS, DEFAULT_AUTHORING_MODEL, authoringModelLabel,
+  } from '../constants.js';
   import { showToast } from '../stores/ui.svelte.js';
 
   let {
@@ -18,6 +21,10 @@
   let depthValue = $state('standard');
   let targetMinutes = $state(8);
   let lessonCount = $state(6);
+  let syllabusModel = $state(DEFAULT_AUTHORING_MODEL);
+  let lessonModel = $state(DEFAULT_AUTHORING_MODEL);
+  let researchEnabled = $state(true);
+  let sources = $state([]);
   let slots = $state([]);
   let working = $state(false);
   let errorMessage = $state('');
@@ -36,6 +43,10 @@
     depthValue = syllabus.depth;
     targetMinutes = syllabus.targetMinutes;
     lessonCount = syllabus.slots.length || 6;
+    syllabusModel = topic ? syllabus.syllabusModel : DEFAULT_AUTHORING_MODEL;
+    lessonModel = topic ? syllabus.lessonModel : DEFAULT_AUTHORING_MODEL;
+    researchEnabled = topic ? syllabus.researchEnabled : true;
+    sources = topic ? syllabus.sources : [];
     slots = syllabus.slots.map(slot => ({ ...slot }));
     step = topic && syllabus.slots.length ? 'review' : 'brief';
     working = false;
@@ -45,6 +56,7 @@
 
   function close() { onClose && onClose(); }
   function openSettings() { close(); go('#more/settings'); }
+  function openUsage() { close(); go('#more/usage'); }
 
   async function draftSyllabus() {
     const prompt = promptValue.trim();
@@ -58,14 +70,20 @@
         lessonCount,
         depth: depthValue,
         targetMinutes,
+        syllabusModel,
+        lessonModel,
+        researchEnabled,
       });
       nameValue = proposal.name;
       descValue = proposal.syllabus.description;
+      sources = proposal.syllabus.sources;
       slots = proposal.syllabus.slots;
       step = 'review';
     } catch (error) {
       errorMessage = error.message === 'NO_ANTHROPIC_KEY'
-        ? 'Set your Anthropic API key in Settings to draft a syllabus.'
+        ? 'Set your Anthropic API key in Settings to use that model.'
+        : error.message === 'NO_OPENAI_KEY'
+          ? 'Set your OpenAI API key in Settings to use that model.'
         : (error.message || 'Syllabus drafting failed.');
     } finally {
       working = false;
@@ -112,6 +130,10 @@
       description: descValue,
       depth: depthValue,
       targetMinutes,
+      syllabusModel,
+      lessonModel,
+      researchEnabled,
+      sources,
       slots: slots.map((slot, i) => ({ ...slot, position: i + 1 })),
     });
     const saved = topic
@@ -177,6 +199,46 @@
           </label>
         </div>
 
+        <div class="curriculum-generation-options">
+          <div>
+            <div class="cap create-label">Syllabus model</div>
+            <div class="curriculum-model-picks">
+              {#each AUTHORING_MODELS as model (model.id)}
+                <button type="button" class:active={syllabusModel === model.id} onclick={() => syllabusModel = model.id}>
+                  <strong>{model.label}</strong>
+                  <span>{model.desc}</span>
+                  <small>{model.costRange} per 5-min script</small>
+                </button>
+              {/each}
+            </div>
+          </div>
+          <div>
+            <div class="cap create-label">Lesson model</div>
+            <div class="curriculum-model-picks">
+              {#each AUTHORING_MODELS as model (model.id)}
+                <button type="button" class:active={lessonModel === model.id} onclick={() => lessonModel = model.id}>
+                  <strong>{model.label}</strong>
+                  <span>{model.desc}</span>
+                  <small>{model.costRange} per 5-min script</small>
+                </button>
+              {/each}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="curriculum-research-toggle"
+            class:active={researchEnabled}
+            aria-pressed={researchEnabled}
+            onclick={() => researchEnabled = !researchEnabled}
+          >
+            <span class="research-check">{researchEnabled ? '✓' : ''}</span>
+            <span><strong>Allow web research</strong><small>Uses current information when it helps.</small></span>
+          </button>
+          <button type="button" class="curriculum-cost-link" onclick={openUsage}>
+            Compare models and costs →
+          </button>
+        </div>
+
         {#if errorMessage}
           <div class="curriculum-error">
             {errorMessage}
@@ -188,7 +250,7 @@
         <button class="settings-action-btn" onclick={close}>Cancel</button>
         <button class="settings-action-btn" onclick={startManually}>Start manually</button>
         <button class="settings-action-btn primary" disabled={working || !promptValue.trim()} onclick={draftSyllabus}>
-          {working ? 'Drafting syllabus...' : 'Draft syllabus'}
+          {working ? (researchEnabled ? 'Researching + drafting...' : 'Drafting syllabus...') : 'Draft syllabus'}
         </button>
       </div>
     {:else}
@@ -209,7 +271,9 @@
 
         <div class="curriculum-outline-head">
           <span class="cap">Lesson sequence</span>
-          <span class="curriculum-target">{depthValue} · ~{targetMinutes} min each</span>
+          <span class="curriculum-target">
+            {depthValue} · ~{targetMinutes} min · {authoringModelLabel(lessonModel)}{researchEnabled ? ' · research' : ''}
+          </span>
         </div>
         <div class="curriculum-slot-editor">
           {#each slots as slot, index (slot.id)}
@@ -239,6 +303,16 @@
           {/each}
           <button type="button" class="curriculum-add-slot" onclick={addSlot}>+ Add lesson</button>
         </div>
+
+        {#if sources.length}
+          <div class="curriculum-research-sources">
+            <div class="cap">Research sources</div>
+            <div class="hint">These informed the syllabus and stay outside the spoken lesson text.</div>
+            {#each sources as source (source.url)}
+              <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+            {/each}
+          </div>
+        {/if}
       </div>
       <div class="modal-actions curriculum-actions">
         <button class="settings-action-btn" onclick={close}>Cancel</button>
