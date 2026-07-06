@@ -23,6 +23,7 @@
   let rateActive = $derived(Math.abs(player.rate - 1.0) > 0.01);
   let scrubbing = $state(false);
   let scrubValue = $state(0);
+  let waveProgress = $derived(player.duration > 0 ? Math.max(0, Math.min(1, (scrubbing ? scrubValue : player.curTime) / player.duration)) : 0);
 
   $effect(() => {
     if (!scrubbing) scrubValue = player.curTime;
@@ -76,8 +77,10 @@
       <div class="up-meta" id="upMeta">{upMeta}</div>
     </button>
     <div class="up-scrubber-wrap">
-      <div class="waveform-shell up-waveform" aria-hidden="true">
-        {#each WAVE_BARS as h}<span style={`--h:${h}%`}></span>{/each}
+      <div class="waveform-shell up-waveform" style={`--wave-progress:${waveProgress * 100}%`} aria-hidden="true">
+        {#each WAVE_BARS as h, i}
+          <span class:played={(i + 0.5) / WAVE_BARS.length <= waveProgress} style={`--h:${h}%`}></span>
+        {/each}
       </div>
       <input type="range" id="upScrubber" class="up-scrubber" min="0" max={player.duration} step="0.1" value={scrubbing ? scrubValue : player.curTime} oninput={previewScrub} onchange={commitScrub} onpointerup={commitScrub} onpointercancel={() => scrubbing = false} />
       <span class="up-time"><span id="upCurTime">{formatTime(player.curTime)}</span> / <span id="upTotalTime">{formatTime(player.duration)}</span></span>
@@ -119,8 +122,10 @@
 
   <div class="fs-controls">
     <div class="fs-scrubber-wrap">
-      <div class="waveform-shell fs-waveform" aria-hidden="true">
-        {#each WAVE_BARS as h}<span style={`--h:${h}%`}></span>{/each}
+      <div class="waveform-shell fs-waveform" style={`--wave-progress:${waveProgress * 100}%`} aria-hidden="true">
+        {#each WAVE_BARS as h, i}
+          <span class:played={(i + 0.5) / WAVE_BARS.length <= waveProgress} style={`--h:${h}%`}></span>
+        {/each}
       </div>
       <input type="range" id="fsScrubber" class="fs-scrubber" min="0" max={player.duration} step="0.1" value={scrubbing ? scrubValue : player.curTime} oninput={previewScrub} onchange={commitScrub} onpointerup={commitScrub} onpointercancel={() => scrubbing = false} />
       <div class="fs-time">

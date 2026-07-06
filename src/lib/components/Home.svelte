@@ -76,6 +76,18 @@
   <Lesson />
 {:else if route.tab === 'home'}
   <div class="home-dashboard">
+    <section class="home-hero home-dashboard-hero press-sheet">
+      <div>
+        <div class="cap">Home</div>
+        <h2 class="bleed-title" data-title="Pick up the thread">Pick up the thread</h2>
+        <p>Return to what you were hearing, browse your shelves, or start a fresh leaf.</p>
+      </div>
+      <div class="home-hero-actions">
+        <button type="button" class="home-quick-btn" onclick={() => newTopicOpen = true}>New topic</button>
+        <button type="button" class="home-quick-btn secondary" onclick={() => openChat('oneoff')}>Ask anything</button>
+      </div>
+    </section>
+
     {#if listeningTopics.length}
       <section class="home-band home-listening-band">
         <button type="button" class="home-band-head" onclick={() => openLibrary('all')}>

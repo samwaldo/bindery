@@ -1,6 +1,6 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-16.5.1.
+This document describes the app's local data contracts as of TP-16.5.2.
 
 ## Storage Authorities
 
@@ -14,6 +14,8 @@ This document describes the app's local data contracts as of TP-16.5.1.
   - `platen_home_pinned_topics`: up to four topic ids pinned to Continue Listening
   - `platen_library_segment`: last Library segment
   - `platen_library_sort`: last Library lesson ordering
+- Voice defaults:
+  - `platen_default_voice_profiles_seeded`: one-time marker for seeding Sloane and Sterling into `platen_voice_profiles`
 
 Do not rename persisted keys or bump the DB version without a migration plan.
 
@@ -174,5 +176,6 @@ Exports are backup zips:
 - TP-16.4 adds unindexed curriculum model/research fields and richer cost-log records. IndexedDB remains v3.
 - TP-16.5 adds only localStorage-backed Home/Library preferences. IndexedDB remains v3.
 - TP-16.5.1 renames the visible one-off destination to Loose Leaf but keeps lessons with no topic stored as `topicId: null`. IndexedDB remains v3.
+- TP-16.5.2 adds seeded default voice profiles and visual polish only. IndexedDB remains v3.
 - TP-15.4 adds an optional `plate` field to domains and back-fills missing values at runtime. No index or DB-version bump is required.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.

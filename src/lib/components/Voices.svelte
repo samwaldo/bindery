@@ -10,7 +10,7 @@
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
   function isVoicePinned(id) { return pinnedVoices.includes(id); }
 
-  const GALLERY_PREVIEW_TEXT = "Hello — this is a longer preview of how this voice sounds. Notice the pacing, the inflection, and the overall character. Some voices work better for narrative, others for explanation; with a passage like this one, the differences come through more clearly.";
+  const GALLERY_PREVIEW_TEXT = "Here's a preview of my voice. Now, let's clear away the noise and focus on what actually matters here. Whenever you're ready.";
 
   // --- profiles list actions ---
   function previewProfile(profile) {

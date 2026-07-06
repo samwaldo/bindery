@@ -143,7 +143,7 @@
         audioFile: item.audioBlob ? `audio/${buildExportAudioName(item)}` : null,
       }));
       zip.file('manifest.json', JSON.stringify({
-        platen_version: 'TP-16.5.1', exported_at: new Date().toISOString(), items: manifest,
+        platen_version: 'TP-16.5.2', exported_at: new Date().toISOString(), items: manifest,
       }, null, 2));
       const audioFolder = zip.folder('audio');
       items.forEach(item => { if (item.audioBlob) audioFolder.file(buildExportAudioName(item), item.audioBlob); });
@@ -365,7 +365,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Bindery TP-16.5.1 · Test Press 16.5.1<br>
+    Bindery TP-16.5.2 · Test Press 16.5.2<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

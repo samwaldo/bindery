@@ -1207,12 +1207,12 @@
     --mono: 'Space Mono', ui-monospace, monospace;
   }
 
-  #tab-home { --zone: var(--cyan); --zone-soft: rgba(20, 151, 179, 0.14); }
-  #tab-studio { --zone: var(--vermilion); --zone-soft: rgba(217, 67, 28, 0.14); }
-  #tab-library { --zone: var(--cyan); --zone-soft: rgba(20, 151, 179, 0.14); }
+  #tab-home { --zone: var(--vermilion); --zone-soft: rgba(217, 67, 28, 0.14); }
+  #tab-studio { --zone: var(--cyan); --zone-soft: rgba(20, 151, 179, 0.14); }
+  #tab-library { --zone: var(--yellow); --zone-soft: rgba(239, 183, 11, 0.14); }
   #tab-voices { --zone: var(--ink); --zone-soft: rgba(26, 23, 20, 0.12); }
   #tab-settings { --zone: var(--slate); --zone-soft: rgba(91, 86, 78, 0.13); }
-  #tab-more { --zone: var(--slate); --zone-soft: rgba(91, 86, 78, 0.13); }
+  #tab-more { --zone: var(--magenta); --zone-soft: rgba(206, 44, 110, 0.14); }
 
   html, body {
     background:
@@ -1926,25 +1926,45 @@
   }
 
   .waveform-shell {
-    min-height: 32px;
+    --wave-progress: 0%;
+    min-height: 38px;
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 3px;
-    padding: 5px 8px;
+    gap: 4px;
+    padding: 8px 10px 14px;
     background:
-      radial-gradient(circle at 2px 2px, rgba(26, 23, 20, 0.16) 1px, transparent 1.2px) 0 0 / 8px 8px,
+      radial-gradient(circle at 2px 2px, rgba(217, 67, 28, 0.12) 1.4px, transparent 1.6px) 0 0 / 12px 12px,
       #fffdf4;
     border: var(--contour);
     overflow: hidden;
+  }
+  .waveform-shell::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 5px;
+    height: 6px;
+    border: 1px solid var(--ink);
+    background:
+      linear-gradient(90deg, var(--vermilion) 0 var(--wave-progress), rgba(196, 190, 177, 0.85) var(--wave-progress) 100%);
   }
   .waveform-shell span {
     flex: 1;
     min-width: 2px;
     height: var(--h);
     max-height: 100%;
-    background: var(--vermilion);
-    border: 1px solid var(--ink);
-    box-shadow: 2px 1px 0 var(--yellow);
+    position: relative;
+    z-index: 1;
+    background: rgba(196, 190, 177, 0.78);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(26, 23, 20, 0.08);
+    transition: background 0.16s ease, transform 0.16s ease;
+  }
+  .waveform-shell span.played {
+    background: linear-gradient(180deg, #f06a35 0%, var(--vermilion) 100%);
+    box-shadow: 0 2px 0 rgba(26, 23, 20, 0.18);
   }
   .up-scrubber-wrap {
     position: relative;
@@ -2010,9 +2030,20 @@
     grid-row: 1;
     grid-column: 1;
   }
+  .fs-waveform {
+    min-height: 92px;
+    padding: 14px 18px 20px;
+    gap: 6px;
+  }
+  .fs-waveform::after {
+    left: 18px;
+    right: 18px;
+    bottom: 8px;
+    height: 8px;
+  }
   .fs-scrubber {
     width: 100%;
-    height: 42px;
+    height: 92px;
     opacity: 0.01;
     z-index: 2;
   }
@@ -2481,6 +2512,33 @@
     border-radius: 3px;
     box-shadow: 6px 6px 0 var(--vermilion);
   }
+  .render-panel-head {
+    align-items: flex-start;
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .render-panel-sub {
+    color: var(--slate);
+    font-family: var(--read);
+    font-size: 14px;
+    line-height: 1.35;
+    margin-top: 4px;
+  }
+  .render-panel-grid {
+    align-items: end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .lesson-render-panel .render-panel-actions {
+    align-self: end;
+    margin-bottom: 0;
+  }
+  .lesson-render-panel .render-panel-actions .gen-btn {
+    min-width: 220px;
+    justify-content: center;
+  }
   .lesson-text-section,
   .lesson-meta-section {
     display: flex;
@@ -2837,6 +2895,24 @@
     --zone-wash: rgba(217, 67, 28, 0.07);
     --zone-contrast: #fffdf4;
   }
+  #tab-studio {
+    --zone: var(--cyan);
+    --zone-soft: rgba(20, 151, 179, 0.14);
+    --zone-wash: rgba(20, 151, 179, 0.07);
+    --zone-contrast: #fffdf4;
+  }
+  #tab-library {
+    --zone: var(--yellow);
+    --zone-soft: rgba(239, 183, 11, 0.14);
+    --zone-wash: rgba(239, 183, 11, 0.09);
+    --zone-contrast: var(--ink);
+  }
+  #tab-more {
+    --zone: var(--magenta);
+    --zone-soft: rgba(206, 44, 110, 0.14);
+    --zone-wash: rgba(206, 44, 110, 0.07);
+    --zone-contrast: #fffdf4;
+  }
   .zone-cyan {
     --zone: var(--cyan);
     --zone-soft: rgba(20, 151, 179, 0.14);
@@ -2869,7 +2945,8 @@
   }
 
   .studio-header,
-  .home-hero {
+  .home-hero,
+  .more-header {
     background: var(--zone);
     color: var(--zone-contrast);
     box-shadow: var(--shadow-step) var(--shadow-step) 0 var(--ink);
@@ -2879,7 +2956,10 @@
   .studio-header p,
   .home-hero .cap,
   .home-hero h2,
-  .home-hero p { color: var(--zone-contrast); }
+  .home-hero p,
+  .more-header .cap,
+  .more-header h2,
+  .more-header p { color: var(--zone-contrast); }
   .studio-header .studio-action-btn,
   .home-hero .home-quick-btn {
     background: #fffdf4;
@@ -2887,6 +2967,11 @@
   }
   .library-hero {
     background: var(--zone);
+    color: var(--zone-contrast);
+  }
+  .library-hero .cap,
+  .library-hero h2,
+  .library-hero p {
     color: var(--zone-contrast);
   }
 
@@ -4417,6 +4502,13 @@
     .home-build-row {
       align-items: start;
       grid-template-columns: 6px minmax(0, 1fr);
+    }
+    .render-panel-grid {
+      grid-template-columns: 1fr;
+    }
+    .lesson-render-panel .render-panel-actions .gen-btn {
+      min-width: 0;
+      width: 100%;
     }
     .home-build-action {
       grid-column: 2;
