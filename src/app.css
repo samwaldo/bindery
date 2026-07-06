@@ -3612,7 +3612,7 @@
   .curriculum-model-picks {
     display: grid;
     gap: 8px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .curriculum-model-picks button {
     background: #fffdf4;
@@ -3624,7 +3624,8 @@
     text-align: left;
   }
   .curriculum-model-picks button strong,
-  .curriculum-model-picks button span {
+  .curriculum-model-picks button span,
+  .curriculum-model-picks button small {
     display: block;
   }
   .curriculum-model-picks button strong {
@@ -3639,12 +3640,20 @@
     line-height: 1.35;
     margin-top: 4px;
   }
+  .curriculum-model-picks button small {
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    margin-top: 7px;
+  }
   .curriculum-model-picks button.active {
     background: var(--zone);
     box-shadow: 4px 4px 0 var(--ink);
     color: var(--zone-contrast);
   }
-  .curriculum-model-picks button.active span {
+  .curriculum-model-picks button.active span,
+  .curriculum-model-picks button.active small {
     color: var(--zone-contrast);
   }
   .curriculum-research-toggle {
@@ -3686,6 +3695,131 @@
     font-family: var(--read);
     font-size: 12px;
     margin-top: 2px;
+  }
+  .curriculum-cost-link {
+    align-self: flex-start;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid var(--zone);
+    color: var(--ink);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 0;
+  }
+  .curriculum-cost-link:hover {
+    border-bottom-color: var(--ink);
+  }
+  .usage-section-head,
+  .usage-model-title,
+  .usage-call-row {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .usage-summary h3,
+  .usage-model-guide h3,
+  .usage-history h3 {
+    font-family: var(--ui);
+    font-size: 22px;
+    margin: 6px 0 14px;
+    text-transform: uppercase;
+  }
+  .usage-totals {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 14px;
+  }
+  .usage-totals > div {
+    background: #fffdf4;
+    border: 2px solid var(--ink);
+    padding: 12px;
+  }
+  .usage-totals strong,
+  .usage-totals span {
+    display: block;
+  }
+  .usage-totals strong {
+    font-family: var(--ui);
+    font-size: 22px;
+  }
+  .usage-totals span {
+    color: var(--slate);
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+  .usage-model-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .usage-model-card {
+    background: #fffdf4;
+    border: 2px solid var(--ink);
+    padding: 12px;
+  }
+  .usage-model-title strong {
+    font-family: var(--ui);
+    font-size: 17px;
+  }
+  .usage-model-title span,
+  .usage-call-row span {
+    color: var(--slate);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .usage-model-price {
+    color: var(--vermillion);
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 12px;
+  }
+  .usage-model-card p,
+  .usage-notes p {
+    color: var(--slate);
+    font-family: var(--read);
+    line-height: 1.45;
+  }
+  .usage-model-card p {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .usage-notes {
+    border-top: 3px solid var(--ink);
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  .usage-notes p {
+    font-size: 13px;
+    margin: 0;
+  }
+  .usage-call-list {
+    border-top: 3px solid var(--ink);
+  }
+  .usage-call-row {
+    border-bottom: 1px solid var(--grid);
+    padding: 11px 0;
+  }
+  .usage-call-row > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .usage-call-row > div:last-child {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .usage-call-row strong {
+    font-family: var(--mono);
+    font-size: 12px;
   }
   .curriculum-actions {
     flex-wrap: wrap;
@@ -3986,6 +4120,10 @@
     }
     .curriculum-model-picks {
       grid-template-columns: 1fr;
+    }
+    .usage-totals,
+    .usage-model-grid {
+      grid-template-columns: 1fr 1fr;
     }
     .research-source-strip {
       grid-template-columns: 1fr;

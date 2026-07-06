@@ -267,7 +267,7 @@
     <div class="key-status" id="keyStatus" class:missing={!keyState.openaiStored && !keyState.openaiField.trim()}>
       <span id="keyStatusText">{openaiStatus}</span>
     </div>
-    <span class="hint">Used for <strong>audio generation</strong> (text-to-speech). Stored locally in your browser only. Get one at <a href="https://platform.openai.com/api-keys" target="_blank" style="color:#a09080;text-decoration:none;border-bottom:1px solid #4a4540;">platform.openai.com/api-keys</a></span>
+    <span class="hint">Used for <strong>audio generation</strong> and optional OpenAI curriculum drafting. Stored locally in your browser only. Get one at <a href="https://platform.openai.com/api-keys" target="_blank" style="color:#a09080;text-decoration:none;border-bottom:1px solid #4a4540;">platform.openai.com/api-keys</a></span>
   </div>
 </div>
 

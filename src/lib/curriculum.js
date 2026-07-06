@@ -1,12 +1,10 @@
 import {
   dbAddItem, dbGetAllItems, dbGetDomain, dbGetTopic, dbPutTopic, makeLesson, uuid,
 } from './db.js';
-import { callClaude } from './api.js';
-import { generateLessonText, makeResearchTools } from './engine.js';
-import { getAnthropicKey } from './keys.js';
+import { callAuthoringModel, generateLessonText } from './engine.js';
 import { logCost } from './cost.js';
 import {
-  CLAUDE_AUTHORING_MODELS, CLAUDE_MODELS, DEFAULT_AUTHORING_MODEL, claudeCost,
+  AUTHORING_MODELS, DEFAULT_AUTHORING_MODEL, authoringCost,
 } from './constants.js';
 
 export const SYLLABUS_DEPTHS = [
@@ -28,7 +26,7 @@ export function makeSyllabusSlot(fields = {}, index = 0) {
 export function normalizeSyllabus(raw) {
   const syllabus = raw && typeof raw === 'object' ? raw : {};
   const depth = SYLLABUS_DEPTHS.some(d => d.id === syllabus.depth) ? syllabus.depth : 'standard';
-  const validModel = model => CLAUDE_AUTHORING_MODELS.some(option => option.id === model);
+  const validModel = model => AUTHORING_MODELS.some(option => option.id === model);
   const targetMinutes = Math.min(30, Math.max(3, Number(syllabus.targetMinutes) || 8));
   const slots = Array.isArray(syllabus.slots)
     ? syllabus.slots.filter(slot => slot && typeof slot === 'object')
@@ -40,8 +38,8 @@ export function normalizeSyllabus(raw) {
     description: String(syllabus.description || '').trim(),
     depth,
     targetMinutes,
-    syllabusModel: validModel(syllabus.syllabusModel) ? syllabus.syllabusModel : CLAUDE_MODELS.sonnet,
-    lessonModel: validModel(syllabus.lessonModel) ? syllabus.lessonModel : CLAUDE_MODELS.sonnet,
+    syllabusModel: validModel(syllabus.syllabusModel) ? syllabus.syllabusModel : DEFAULT_AUTHORING_MODEL,
+    lessonModel: validModel(syllabus.lessonModel) ? syllabus.lessonModel : DEFAULT_AUTHORING_MODEL,
     researchEnabled: syllabus.researchEnabled === true,
     sources: normalizeSources(syllabus.sources),
     slots,
@@ -91,9 +89,8 @@ export async function generateSyllabusDraft({
   targetMinutes = 8,
   syllabusModel = DEFAULT_AUTHORING_MODEL,
   lessonModel = DEFAULT_AUTHORING_MODEL,
-  researchEnabled = false,
+  researchEnabled = true,
 }) {
-  if (!getAnthropicKey()) throw new Error('NO_ANTHROPIC_KEY');
   const domain = domainId ? await dbGetDomain(domainId) : null;
   const count = Math.min(12, Math.max(2, Number(lessonCount) || 6));
   const minutes = Math.min(30, Math.max(3, Number(targetMinutes) || 8));
@@ -110,15 +107,15 @@ export async function generateSyllabusDraft({
     `What the learner wants: ${prompt.trim()}${domainContext}\n` +
     `Create exactly ${count} lessons. Depth: ${depth}. Target listening time per lesson: about ${minutes} minutes.` +
     (researchEnabled ? '\nUse current web research where it materially improves accuracy, coverage, or sequencing.' : '');
-  const validModel = CLAUDE_AUTHORING_MODELS.some(option => option.id === syllabusModel)
+  const validModel = AUTHORING_MODELS.some(option => option.id === syllabusModel)
     ? syllabusModel
     : DEFAULT_AUTHORING_MODEL;
-  const { text, usage, sources } = await callClaude({
+  const { text, usage, sources } = await callAuthoringModel({
     model: validModel,
     system,
     messages: [{ role: 'user', content: user }],
     maxTokens: 3000,
-    tools: makeResearchTools(researchEnabled),
+    research: researchEnabled,
   });
   await logCost({
     operation: 'syllabus',
@@ -126,7 +123,7 @@ export async function generateSyllabusDraft({
     inputTokens: usage.input_tokens,
     outputTokens: usage.output_tokens,
     webSearchRequests: usage.web_search_requests,
-    estimatedCost: claudeCost(validModel, usage.input_tokens, usage.output_tokens, {
+    estimatedCost: authoringCost(validModel, usage.input_tokens, usage.output_tokens, {
       webSearchRequests: usage.web_search_requests,
     }),
     domainId,
@@ -141,7 +138,7 @@ export async function generateSyllabusDraft({
       depth,
       targetMinutes: minutes,
       syllabusModel: validModel,
-      lessonModel: CLAUDE_AUTHORING_MODELS.some(option => option.id === lessonModel)
+      lessonModel: AUTHORING_MODELS.some(option => option.id === lessonModel)
         ? lessonModel
         : DEFAULT_AUTHORING_MODEL,
       researchEnabled,

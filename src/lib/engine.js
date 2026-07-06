@@ -5,9 +5,11 @@ import {
   dbGetTopic, dbGetOne, dbGetAll, dbGetAllItems, dbGetAllTopics,
   dbUpdateItem, dbPutInto, dbPutTopic,
 } from './db.js';
-import { callClaude } from './api.js';
+import { callClaude, callOpenAIText } from './api.js';
 import { logCost } from './cost.js';
-import { CLAUDE_AUTHORING_MODELS, CLAUDE_MODELS, claudeCost } from './constants.js';
+import {
+  AUTHORING_MODELS, CLAUDE_MODELS, DEFAULT_AUTHORING_MODEL, authoringCost, claudeCost,
+} from './constants.js';
 
 export { callClaude }; // re-exported for the dev hook / convenience
 
@@ -56,6 +58,19 @@ export function makeResearchTools(enabled) {
     max_uses: 3,
     allowed_callers: ['direct'],
   }];
+}
+
+export async function callAuthoringModel({ model, system, messages, maxTokens, research = false }) {
+  if (String(model).startsWith('gpt-')) {
+    return callOpenAIText({ model, system, messages, maxTokens, webSearch: research });
+  }
+  return callClaude({
+    model,
+    system,
+    messages,
+    maxTokens,
+    tools: makeResearchTools(research),
+  });
 }
 
 // --- contextMode resolution (engine design rules) ---
@@ -208,25 +223,25 @@ export async function generateLessonText({
   const topic = topicId ? await dbGetTopic(topicId) : null;
   const domainId = topic?.domainId || null;
   const composed = await composeContext({ operation: 'lesson', topicId, domainId, userPrompt: prompt, contextMode: 'universal' });
-  const requestedModel = model || (useOpus ? CLAUDE_MODELS.opus : CLAUDE_MODELS.sonnet);
-  const selectedModel = CLAUDE_AUTHORING_MODELS.some(option => option.id === requestedModel)
+  const requestedModel = model || (useOpus ? CLAUDE_MODELS.opus : DEFAULT_AUTHORING_MODEL);
+  const selectedModel = AUTHORING_MODELS.some(option => option.id === requestedModel)
     ? requestedModel
-    : CLAUDE_MODELS.sonnet;
+    : DEFAULT_AUTHORING_MODEL;
   const system = research
     ? `${composed.system}\n\nUse web research when it improves factual accuracy or currency. Keep citations out of the spoken script; source links are displayed separately.`
     : composed.system;
-  const { text, usage, sources } = await callClaude({
+  const { text, usage, sources } = await callAuthoringModel({
     model: selectedModel,
     system,
     messages: composed.messages,
     maxTokens: 4096,
-    tools: makeResearchTools(research),
+    research,
   });
   await logCost({
     operation: 'lesson_text', model: selectedModel,
     inputTokens: usage.input_tokens, outputTokens: usage.output_tokens,
     webSearchRequests: usage.web_search_requests,
-    estimatedCost: claudeCost(selectedModel, usage.input_tokens, usage.output_tokens, {
+    estimatedCost: authoringCost(selectedModel, usage.input_tokens, usage.output_tokens, {
       webSearchRequests: usage.web_search_requests,
     }),
     topicId: topicId || null,
