@@ -106,8 +106,8 @@
     return topic ? domainPlate(topic.domainId) : 'yellow';
   }
 
-  // Library is the cool archive (cyan); Loose Leaf flips the accent to yellow.
-  let zoneClass = $derived(segment === 'inbox' ? 'zone-yellow' : 'zone-cyan');
+  // Library owns the yellow plate; individual topic/domain rows keep their own plates.
+  let zoneClass = $derived('zone-yellow');
   let heroTitle = $derived(segment === 'inbox' ? 'Loose Leaf' : segment === 'topics' ? 'Topics' : 'All audio');
 
   let newTopicOpen = $state(false);

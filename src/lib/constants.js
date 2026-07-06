@@ -23,7 +23,7 @@ export const MODELS = [
   { id: 'tts-1-hd',        label: 'HD',          desc: 'Higher quality · ~$0.030/min', pricePerKChar: 0.030, maxChars: 4000 },
 ];
 
-export const DEFAULT_PREVIEW_TEXT = "The platen turns, and language meets the air. Listen for the texture of this voice — its pacing, its warmth, the way it carries weight and intention.";
+export const DEFAULT_PREVIEW_TEXT = "Here's a preview of my voice. Now, let's clear away the noise and focus on what actually matters here. Whenever you're ready.";
 export const PREVIEW_TEXT_KEY = 'platen_preview_text';
 export function getPreviewText() {
   const stored = localStorage.getItem(PREVIEW_TEXT_KEY);

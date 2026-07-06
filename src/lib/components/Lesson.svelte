@@ -296,7 +296,7 @@
       <button class="lib-action-btn" onclick={openRender}>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg> Re-render
       </button>
-    {:else}
+    {:else if !renderOpen}
       <button class="gen-btn primary" onclick={openRender}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.4 7.6L22 10l-7.6 2.4L12 20l-2.4-7.6L2 10l7.6-2.4L12 0z"/></svg> Render audio
       </button>
@@ -305,8 +305,16 @@
 
   {#if renderOpen}
     <div class="render-panel lesson-render-panel">
-      <div>
-        <div class="render-panel-label">Voice</div>
+      <div class="render-panel-head">
+        <div>
+          <div class="render-panel-label">Render audio</div>
+          <div class="render-panel-sub">Choose a voice profile, then press the lesson.</div>
+        </div>
+        <button class="render-cancel" onclick={() => renderOpen = false}>Cancel</button>
+      </div>
+      <div class="render-panel-grid">
+        <div>
+          <div class="render-panel-label">Voice</div>
         <div class="render-choice-list" role="radiogroup" aria-label="Render voice">
           <button type="button" class:current={renderVoiceValue === ''} aria-checked={renderVoiceValue === ''} role="radio" onclick={() => renderVoiceValue = ''}>
             <span>{lastUsedRenderLabel()}</span>
@@ -325,7 +333,7 @@
           {#if rendering}<span class="spin"></span>{:else}<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.4 7.6L22 10l-7.6 2.4L12 20l-2.4-7.6L2 10l7.6-2.4L12 0z"/></svg>{/if}
           <span>{rendering ? renderLabel : (isDraft ? renderCostLabel() : 'Re-render audio')}</span>
         </button>
-        <button class="render-cancel" onclick={() => renderOpen = false}>Cancel</button>
+      </div>
       </div>
       {#if renderErr}<div class="render-panel-err">{renderErr}</div>{/if}
     </div>
