@@ -194,9 +194,10 @@
   }
   function topicsForDomain(domainId) { return saveToTopics.filter(t => t.domainId === domainId); }
   function selectedTopic() { return saveToValue ? saveToTopics.find(t => t.id === saveToValue) : null; }
+  const looseLeafLabel = 'Loose Leaf';
   function selectedSaveToLabel() {
     const topic = selectedTopic();
-    if (!topic) return 'Unfiled';
+    if (!topic) return looseLeafLabel;
     const domain = saveToDomains.find(d => d.id === topic.domainId);
     return `${domain ? domain.name + ' · ' : ''}${topic.name}`;
   }
@@ -204,7 +205,7 @@
     saveToValue = topicId || '';
     saveToOpen = false;
   }
-  // Studio shown: reset save-to to Unfiled each visit, unless arriving via "+ Add lesson".
+  // Studio shown: reset save-to to Loose Leaf each visit, unless arriving via "+ Add lesson".
   $effect(() => {
     if (route.tab === 'studio') {
       if (!autoTitleUserOverride && !studio.title.trim()) syncAutoTitleFromDefault();
@@ -461,12 +462,17 @@
 
 </script>
 
-<div class="studio-header">
-    <button class="studio-action-btn" id="newSessionBtn" title="Clear Studio for a new session" onclick={newSession}>
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-      New Session
-    </button>
+<section class="studio-header press-sheet">
+  <div>
+    <div class="cap">Studio</div>
+    <h2 class="bleed-title" data-title="Generate Audio">Generate Audio</h2>
+    <p>Manual press for one-off scripts, drafts, and quick text-to-audio work.</p>
   </div>
+  <button class="studio-action-btn" id="newSessionBtn" title="Clear Studio for a new session" onclick={newSession}>
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+    New Session
+  </button>
+</section>
 
   <div class="key-banner" class:shown={!keyState.openaiStored} id="keyBanner">
     No OpenAI API key set. <button type="button" class="text-link" id="keyBannerLink" onclick={goSettings}>Open Settings</button>
@@ -613,7 +619,7 @@
         <div class="bespoke-picker-menu" role="menu">
           <button type="button" class:current={saveToValue === ''} onclick={() => selectSaveTo('')}>
             <span class="plate-swatch zone-yellow"></span>
-            <span>Unfiled</span>
+            <span>{looseLeafLabel}</span>
             {#if saveToValue === ''}<span class="picker-check">✓</span>{/if}
           </button>
           {#each saveToDomains as d (d.id)}

@@ -17,6 +17,15 @@ export function uuid() {
 // the lesson is rendered/published.
 export function makeLesson(fields = {}) {
   const now = new Date().toISOString();
+  const previousLessonIds = Array.isArray(fields.previousLessonIds)
+    ? fields.previousLessonIds.map(id => String(id))
+    : [];
+  const researchSources = Array.isArray(fields.researchSources)
+    ? fields.researchSources.map(source => ({
+      url: source?.url || '',
+      title: source?.title || source?.url || 'Source',
+    })).filter(source => source.url || source.title)
+    : [];
   return {
     id: fields.id || uuid(),
     title: fields.title || 'Untitled',
@@ -27,9 +36,9 @@ export function makeLesson(fields = {}) {
     sourceThreadId: fields.sourceThreadId !== undefined ? fields.sourceThreadId : null,
     syllabusSlotId: fields.syllabusSlotId !== undefined ? fields.syllabusSlotId : null,
     draftModel: fields.draftModel || null,
-    researchSources: Array.isArray(fields.researchSources) ? fields.researchSources : [],
+    researchSources,
     position: fields.position !== undefined ? fields.position : null,
-    previousLessonIds: fields.previousLessonIds || [],
+    previousLessonIds,
     // audio (null when draft)
     audioBlob: fields.audioBlob || null,
     voice: fields.voice || null,
@@ -338,16 +347,20 @@ export function dbClearStore(store) {
 // Lesson helpers (the old `dbAddItem`/etc. names, repointed to `lessons`).
 // Lessons carry their own UUID, so we always `put` (upsert) rather than `add`.
 export function dbAddItem(item) {
-  if (!item.id) item.id = uuid();
-  if (!item.createdAt) item.createdAt = new Date().toISOString();
-  item.updatedAt = new Date().toISOString();
-  return dbPutInto('lessons', item);
+  const rec = makeLesson(item);
+  if (!rec.id) rec.id = uuid();
+  if (!rec.createdAt) rec.createdAt = new Date().toISOString();
+  rec.updatedAt = new Date().toISOString();
+  Object.assign(item, rec);
+  return dbPutInto('lessons', rec);
 }
 export function dbGetAllItems() { return dbGetAll('lessons'); }
 export function dbGetItem(id) { return dbGetOne('lessons', id); }
 export function dbUpdateItem(item) {
-  item.updatedAt = new Date().toISOString();
-  return dbPutInto('lessons', item);
+  const rec = makeLesson(item);
+  rec.updatedAt = new Date().toISOString();
+  Object.assign(item, rec);
+  return dbPutInto('lessons', rec);
 }
 export function dbDeleteItem(id) { return dbDeleteFrom('lessons', id); }
 export function dbClearAll() { return dbClearStore('lessons'); }

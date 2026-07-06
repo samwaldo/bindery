@@ -97,7 +97,7 @@
               >
                 <span class="spot-stamp topic-stamp">T</span>
                 <span class="home-topic-copy">
-                  <span class="home-topic-domain">{domain?.name || 'Unfiled domain'}</span>
+                  <span class="home-topic-domain">{domain?.name || 'Loose Leaf'}</span>
                   <span class="home-topic-name">{entry.topic.name}</span>
                   <span class="home-topic-recent">
                     {relativeDate(entry.lastPlayedAt)}

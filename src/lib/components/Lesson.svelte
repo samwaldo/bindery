@@ -45,7 +45,7 @@
   let isUnfiled = $derived(item ? item.topicId == null : false);
   let zoneClass = $derived(isUnfiled ? 'zone-yellow' : `zone-${normalizeDomainPlate(domain?.plate)}`);
   let backHref = $derived(item && item.topicId ? `#${route.tab}/topic/${encodeURIComponent(item.topicId)}` : '#library');
-  let backLabel = $derived(item && item.topicId ? (topic ? topic.name : 'Topic') : 'Unfiled');
+  let backLabel = $derived(item && item.topicId ? (topic ? topic.name : 'Topic') : 'Loose Leaf');
 
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
   function wordCount(t) { return (t || '').trim().split(/\s+/).filter(Boolean).length; }
@@ -215,7 +215,7 @@
     moveOpen = false;
     await reload();
     player.lessonsBump++;
-    showToast(topicId ? `Moved to ${topics.find(t => t.id === topicId)?.name || 'topic'}` : 'Moved to Unfiled');
+    showToast(topicId ? `Moved to ${topics.find(t => t.id === topicId)?.name || 'topic'}` : 'Moved to Loose Leaf');
   }
 
   function deleteLesson() {
@@ -256,7 +256,7 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
     <div class="surface-head-text">
-      <div class="cap">{isUnfiled ? 'Unfiled lesson' : 'Lesson'}</div>
+      <div class="cap">{isUnfiled ? 'Loose Leaf lesson' : 'Lesson'}</div>
       <div class="surface-crumb">in {backLabel}</div>
     </div>
     <span class={`spot-stamp ${isUnfiled ? 'unfiled-stamp' : 'lesson-stamp'}`}>{isUnfiled ? 'U' : 'L'}</span>
@@ -426,7 +426,7 @@
       {#if item}
         {@const inInbox = item.topicId == null}
         <button class="move-picker-item" class:current={inInbox} onclick={() => { if (!inInbox) moveTo(null); }}>
-          <span>Unfiled</span>{#if inInbox}<span class="tag">current</span>{/if}
+          <span>Loose Leaf</span>{#if inInbox}<span class="tag">current</span>{/if}
         </button>
         {#each moveTopics as t (t.id)}
           {@const here = item.topicId === t.id}

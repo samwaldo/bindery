@@ -99,16 +99,16 @@
   function topicForLesson(item) { return item.topicId ? topics.find(topic => topic.id === item.topicId) || null : null; }
   function filingLabel(item) {
     const topic = topicForLesson(item);
-    return topic ? `${domainName(topic.domainId)} / ${topic.name}` : 'Unfiled';
+    return topic ? `${domainName(topic.domainId)} / ${topic.name}` : 'Loose Leaf';
   }
   function filingPlate(item) {
     const topic = topicForLesson(item);
     return topic ? domainPlate(topic.domainId) : 'yellow';
   }
 
-  // Library is the cool archive (cyan); Unfiled flips the accent to yellow.
+  // Library is the cool archive (cyan); Loose Leaf flips the accent to yellow.
   let zoneClass = $derived(segment === 'inbox' ? 'zone-yellow' : 'zone-cyan');
-  let heroTitle = $derived(segment === 'inbox' ? 'Unfiled' : segment === 'topics' ? 'Topics' : 'All audio');
+  let heroTitle = $derived(segment === 'inbox' ? 'Loose Leaf' : segment === 'topics' ? 'Topics' : 'All audio');
 
   let newTopicOpen = $state(false);
 </script>
@@ -124,10 +124,10 @@
       <div class="cap">Library</div>
       <h2 class="bleed-title" data-title={heroTitle}>{heroTitle}</h2>
       <p>{segment === 'inbox'
-        ? 'Loose, one-off lessons that don\'t belong to a topic yet. Open one to file it.'
+        ? 'One-off lessons and loose pages that don\'t belong to a topic yet. Open one to file it.'
         : segment === 'topics'
         ? 'Every topic across your domains. Open one to see its lessons.'
-        : 'Everything you\'ve made — across every domain and topic, plus what\'s still unfiled.'}</p>
+        : 'Everything you\'ve made — across every domain and topic, plus what\'s still loose.'}</p>
     </div>
     <button type="button" class="home-quick-btn" onclick={() => go('#studio')}>Open Studio</button>
   </section>
@@ -160,7 +160,7 @@
 
   <div class="library-segments">
     <button class="lib-seg" class:active={segment === 'all'} onclick={() => setSegment('all')}>All</button>
-    <button class="lib-seg unfiled-seg" class:active={segment === 'inbox'} onclick={() => setSegment('inbox')}>Unfiled</button>
+    <button class="lib-seg unfiled-seg" class:active={segment === 'inbox'} onclick={() => setSegment('inbox')}>Loose Leaf</button>
     <button class="lib-seg" class:active={segment === 'topics'} onclick={() => setSegment('topics')}>Topics</button>
   </div>
 
@@ -189,7 +189,7 @@
       {/if}
     {:else if baseCount === 0}
       <div class="lib-empty">
-        <div class="big">Nothing in your {segment === 'inbox' ? 'Unfiled' : 'library'} yet</div>
+        <div class="big">Nothing in your {segment === 'inbox' ? 'Loose Leaf' : 'library'} yet</div>
         <div>Make your first one in <button type="button" class="text-link" onclick={() => go('#studio')}>Studio →</button></div>
       </div>
     {:else if lessonList.length === 0}

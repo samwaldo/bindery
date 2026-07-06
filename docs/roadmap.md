@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.4 Generation Quality + Research is shipped. TP-16.5 Home Flow is the current build: return to recently played or pinned topics, browse domains, start through four clear routes, and find unfinished curriculum work.
+TP-16.5.1 Home Flow Polish is the current build: return to recently played or pinned topics, browse domains, start through four clear routes, find unfinished curriculum work, and keep Studio/render/save affordances aligned with the Bindery skin.
 
 Shipped foundations:
 
@@ -80,6 +80,13 @@ Status: shipped through TP-15.4.
 - New Topic, New Domain, Ask Anything, and Open Studio share one clear start section.
 - Continue Building surfaces unfinished topic work at the bottom.
 - Library remembers its segment and sort, including a Recently played ordering.
+
+### TP-16.5.1 - Home Flow Polish
+
+- Fix Lesson-detail render persistence by saving clean lesson-shaped records to IndexedDB.
+- Give Studio the same bold vermilion press-sheet header treatment as the other primary surfaces.
+- Clarify syllabus-vs-lesson model cost labels and add a rough web-research cost note.
+- Rename the visible one-off/catch-all destination to Loose Leaf while keeping the underlying data shape unchanged.
 
 Deferred beyond this sequence:
 
