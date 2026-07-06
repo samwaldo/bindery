@@ -1,6 +1,6 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-15.4.
+This document describes the app's local data contracts as of TP-16.5.
 
 ## Storage Authorities
 
@@ -10,6 +10,10 @@ This document describes the app's local data contracts as of TP-15.4.
 - API keys are stored locally in this browser only:
   - OpenAI: `platen_apikey`
   - Anthropic: `platen_anthropic_key`
+- Home/Library UI preferences:
+  - `platen_home_pinned_topics`: up to four topic ids pinned to Continue Listening
+  - `platen_library_segment`: last Library segment
+  - `platen_library_sort`: last Library lesson ordering
 
 Do not rename persisted keys or bump the DB version without a migration plan.
 
@@ -47,8 +51,8 @@ Current fields:
   - `description`: course purpose
   - `depth`: `overview`, `standard`, or `deep`
   - `targetMinutes`: intended listening length per lesson
-  - `syllabusModel`, `lessonModel`: Claude model ids used for curriculum drafting
-  - `researchEnabled`: boolean; enables capped cited web research
+  - `syllabusModel`, `lessonModel`: Anthropic or OpenAI model ids used for curriculum drafting
+  - `researchEnabled`: boolean; allows provider-native web research
   - `sources`: deduplicated `{ url, title }` records used for the syllabus
   - `slots`: ordered objects with `id`, `title`, `brief`, `position`, and `lessonId`
 - `summary`: string or null
@@ -168,5 +172,6 @@ Exports are backup zips:
 - TP-15.3 (content surfaces) is UI-only: no schema change and no DB-version bump (stays v3). New Topic stores its optional description under `topic.syllabus.description`, an already-defined field the context engine reads.
 - TP-16.3 expands the existing unindexed `topic.syllabus` object and adds unindexed `lesson.syllabusSlotId`. IndexedDB remains v3.
 - TP-16.4 adds unindexed curriculum model/research fields and richer cost-log records. IndexedDB remains v3.
+- TP-16.5 adds only localStorage-backed Home/Library preferences. IndexedDB remains v3.
 - TP-15.4 adds an optional `plate` field to domains and back-fills missing values at runtime. No index or DB-version bump is required.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.

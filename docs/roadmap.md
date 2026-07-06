@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.3 Curriculum Core is shipped. TP-16.4 Generation Quality + Research is the current build: choose current Anthropic or OpenAI models for syllabus and lesson drafting, allow current web research, and inspect local estimated usage.
+TP-16.4 Generation Quality + Research is shipped. TP-16.5 Home Flow is the current build: return to recently played or pinned topics, browse domains, start through four clear routes, and find unfinished curriculum work.
 
 Shipped foundations:
 
@@ -75,10 +75,11 @@ Status: shipped through TP-15.4.
 
 ### TP-16.5 - Home Flow
 
-- Continue listening.
-- Continue building unfinished topics.
-- Clear domain and New Topic entry points.
-- Keep Studio visible as a secondary manual workshop.
+- Continue Listening ranks pinned topics first, then unique recently played topics.
+- Browse Domains stays prominent and links outward to Library.
+- New Topic, New Domain, Ask Anything, and Open Studio share one clear start section.
+- Continue Building surfaces unfinished topic work at the bottom.
+- Library remembers its segment and sort, including a Recently played ordering.
 
 Deferred beyond this sequence:
 
@@ -89,7 +90,7 @@ Deferred beyond this sequence:
 ### TP-17 - Polish
 
 - Expand the local API Usage view into a fuller cost dashboard.
-- Modular Home.
+- Refine Home ranking and empty states after real use.
 - Default landing setting.
 - Rough-edge cleanup from TP-15/16.
 
