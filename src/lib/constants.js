@@ -56,6 +56,7 @@ export const AUTHORING_MODELS = [
     shortLabel: 'Sonnet 5',
     desc: 'Balanced · recommended',
     costRange: '~$0.01–0.03',
+    syllabusCostRange: '~$0.01–0.02',
   },
   {
     id: CLAUDE_MODELS.opus,
@@ -64,6 +65,7 @@ export const AUTHORING_MODELS = [
     shortLabel: 'Opus 4.8',
     desc: 'Deepest reasoning · slower',
     costRange: '~$0.03–0.06',
+    syllabusCostRange: '~$0.02–0.04',
   },
   {
     id: OPENAI_MODELS.flagship,
@@ -72,6 +74,7 @@ export const AUTHORING_MODELS = [
     shortLabel: 'GPT-5.5',
     desc: 'OpenAI flagship',
     costRange: '~$0.04–0.07',
+    syllabusCostRange: '~$0.02–0.05',
   },
   {
     id: OPENAI_MODELS.mini,
@@ -80,6 +83,7 @@ export const AUTHORING_MODELS = [
     shortLabel: 'GPT-5.4 mini',
     desc: 'Fastest · economical',
     costRange: '~$0.01',
+    syllabusCostRange: '<$0.01',
   },
 ];
 export const DEFAULT_AUTHORING_MODEL = CLAUDE_MODELS.sonnet5;

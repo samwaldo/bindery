@@ -143,7 +143,7 @@
         audioFile: item.audioBlob ? `audio/${buildExportAudioName(item)}` : null,
       }));
       zip.file('manifest.json', JSON.stringify({
-        platen_version: 'TP-16.5', exported_at: new Date().toISOString(), items: manifest,
+        platen_version: 'TP-16.5.1', exported_at: new Date().toISOString(), items: manifest,
       }, null, 2));
       const audioFolder = zip.folder('audio');
       items.forEach(item => { if (item.audioBlob) audioFolder.file(buildExportAudioName(item), item.audioBlob); });
@@ -202,7 +202,7 @@
       }
       await refreshStorageInfo();
       refreshExampleBtnState();
-      showToast(`Imported ${imported} to Unfiled, skipped ${skipped} duplicate${skipped !== 1 ? 's' : ''}`);
+      showToast(`Imported ${imported} to Loose Leaf, skipped ${skipped} duplicate${skipped !== 1 ? 's' : ''}`);
     } catch (err) {
       showToast('Import failed: ' + err.message);
     } finally {
@@ -213,7 +213,7 @@
   function clearExamples() {
     showModal({
       title: 'Clear example content?',
-      body: 'The "Getting Started" topic and its example lessons (plus the example Unfiled items) will be removed. Your own content is untouched.',
+      body: 'The "Getting Started" topic and its example lessons (plus the example Loose Leaf items) will be removed. Your own content is untouched.',
       confirmText: 'Clear examples', danger: false,
       onConfirm: async () => {
         await clearExampleContent();
@@ -365,7 +365,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Bindery TP-16.5 · Test Press 16.5<br>
+    Bindery TP-16.5.1 · Test Press 16.5.1<br>
     A focused tool for turning text into audio.<br>
     Built by Platen Magnetics.
   </div>

@@ -176,6 +176,13 @@ const got = await db.dbGetItem(lid);
 check('lesson add+get', got && got.title==='RT');
 got.title='RT2'; await db.dbUpdateItem(got);
 check('lesson update', (await db.dbGetItem(lid)).title==='RT2');
+const proxyLesson = new Proxy(await db.dbGetItem(lid), {});
+proxyLesson.title = 'RT3';
+proxyLesson.researchSources = [{ url:'https://example.com/source', title:'Source' }];
+await db.dbUpdateItem(proxyLesson);
+const proxySaved = await db.dbGetItem(lid);
+check('lesson update stores plain records from proxies',
+  proxySaved.title==='RT3' && proxySaved.researchSources[0].url==='https://example.com/source');
 await db.dbDeleteItem(lid);
 check('lesson delete', (await db.dbGetItem(lid))===null);
 const tid = await db.dbPutTopic(db.makeTopic({ name:'TopicRT' }));

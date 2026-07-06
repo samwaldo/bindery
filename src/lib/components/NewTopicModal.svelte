@@ -207,7 +207,7 @@
                 <button type="button" class:active={syllabusModel === model.id} onclick={() => syllabusModel = model.id}>
                   <strong>{model.label}</strong>
                   <span>{model.desc}</span>
-                  <small>{model.costRange} per 5-min script</small>
+                  <small>{model.syllabusCostRange || model.costRange} per syllabus</small>
                 </button>
               {/each}
             </div>
@@ -232,7 +232,7 @@
             onclick={() => researchEnabled = !researchEnabled}
           >
             <span class="research-check">{researchEnabled ? '✓' : ''}</span>
-            <span><strong>Allow web research</strong><small>Uses current information when it helps.</small></span>
+            <span><strong>Allow web research</strong><small>Uses current information when it helps · adds ~$0.01–0.04 per draft.</small></span>
           </button>
           <button type="button" class="curriculum-cost-link" onclick={openUsage}>
             Compare models and costs →

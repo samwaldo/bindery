@@ -95,7 +95,7 @@
     const name = topic.name || 'this topic';
     showModal({
       title: 'Delete this topic?',
-      body: `"${name}" will be deleted. Its lessons move to Unfiled — no audio is lost.`,
+      body: `"${name}" will be deleted. Its lessons move to Loose Leaf — no audio is lost.`,
       confirmText: 'Delete topic',
       onConfirm: async () => {
         const topicLessons = (await dbGetAllItems()).filter(lesson => lesson.topicId === topicId);
@@ -109,7 +109,7 @@
         await dbDeleteTopic(topicId);
         removePinnedTopic(topicId);
         player.lessonsBump++;
-        showToast(`Topic deleted · ${topicLessons.length} lesson${topicLessons.length !== 1 ? 's' : ''} moved to Unfiled`);
+        showToast(`Topic deleted · ${topicLessons.length} lesson${topicLessons.length !== 1 ? 's' : ''} moved to Loose Leaf`);
         go(backHref);
       },
     });
