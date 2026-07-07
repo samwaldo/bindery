@@ -45,10 +45,15 @@
   });
 
   let isDraft = $derived(item ? item.status !== 'published' : true);
-  let isUnfiled = $derived(item ? item.topicId == null : false);
-  let zoneClass = $derived(isUnfiled ? 'zone-yellow' : `zone-${normalizeDomainPlate(domain?.plate)}`);
-  let backHref = $derived(item && item.topicId ? `#${route.tab}/topic/${encodeURIComponent(item.topicId)}` : '#library');
-  let backLabel = $derived(item && item.topicId ? (topic ? topic.name : 'Topic') : 'Loose Leaf');
+  let isLoose = $derived(item ? item.topicId == null : false);
+  let isDomainLoose = $derived(item ? item.topicId == null && item.domainId != null : false);
+  let zoneClass = $derived(isLoose && !isDomainLoose ? 'zone-yellow' : `zone-${normalizeDomainPlate(domain?.plate)}`);
+  let backHref = $derived(item && item.topicId
+    ? `#${route.tab}/topic/${encodeURIComponent(item.topicId)}`
+    : (item && item.domainId ? `#${route.tab}/domain/${encodeURIComponent(item.domainId)}` : '#library'));
+  let backLabel = $derived(item && item.topicId ? (topic ? topic.name : 'Topic') : (item?.domainId ? (domain?.name || 'Domain') : 'Loose Leaf'));
+  let contextCap = $derived(item && item.topicId ? 'Lesson' : (item?.domainId ? 'Loose lesson' : 'Loose Leaf lesson'));
+  let contextCrumb = $derived(item && item.topicId ? `in ${backLabel}` : (item?.domainId ? `filed in ${backLabel}` : 'in Loose Leaf'));
 
   function modelShort(m) { return (m || '').replace('gpt-4o-mini-tts', '4o-mini'); }
   function wordCount(t) { return (t || '').trim().split(/\s+/).filter(Boolean).length; }
@@ -288,10 +293,10 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
     <div class="surface-head-text">
-      <div class="cap">{isUnfiled ? 'Loose Leaf lesson' : 'Lesson'}</div>
-      <div class="surface-crumb">in {backLabel}</div>
+      <div class="cap">{contextCap}</div>
+      <div class="surface-crumb">{contextCrumb}</div>
     </div>
-    <span class={`spot-stamp ${isUnfiled ? 'unfiled-stamp' : 'lesson-stamp'}`}>{isUnfiled ? 'U' : 'L'}</span>
+    <span class={`spot-stamp ${isLoose ? 'unfiled-stamp' : 'lesson-stamp'}`}>{isLoose ? (isDomainLoose ? 'D' : 'U') : 'L'}</span>
   </div>
 
   <div class="lesson-title-block">
@@ -437,7 +442,7 @@
     </div>
   </div>
 
-  {#if isUnfiled || item.sourceThreadId}
+  {#if isLoose || item.sourceThreadId}
     <div class="lesson-next-actions">
       <div>
         <div class="cap">Go deeper</div>

@@ -15,7 +15,7 @@
   function posLabel(l) { return l.position != null ? String(l.position).padStart(2, '0') : '··'; }
 
   let isDraft = $derived(item.status !== 'published');
-  let isUnfiled = $derived(item.topicId == null);
+  let isLooseLeaf = $derived(item.topicId == null && item.domainId == null);
   let isCur = $derived(player.current && player.current.id === item.id);
   let isPlayingThis = $derived(player.playing && isCur);
 
@@ -36,7 +36,7 @@
   }
 </script>
 
-<div class="lesson-row" class:playing-this={isCur} class:is-unfiled={isUnfiled}>
+<div class="lesson-row" class:playing-this={isCur} class:is-unfiled={isLooseLeaf}>
   {#if showPosition}<div class="lesson-row-pos">{posLabel(item)}</div>{/if}
   {#if isDraft}
     <button class="lesson-row-btn draft" title="Open to render audio" aria-label="Draft — open to render" onclick={(e) => { e.stopPropagation(); open(); }}>
