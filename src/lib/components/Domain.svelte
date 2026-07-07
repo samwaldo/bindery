@@ -2,9 +2,10 @@
   import { route, go } from '../stores/app.svelte.js';
   import { dbGetDomain, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, DEFAULT_DOMAIN_ID, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
-  import { domainStats, topicStats, topicsInDomain } from '../stats.js';
+  import { domainStats, looseLessonsInDomain, topicStats, topicsInDomain } from '../stats.js';
   import { normalizeSyllabus } from '../curriculum.js';
   import { formatTime } from '../format.js';
+  import LessonRow from './LessonRow.svelte';
   import NewTopicModal from './NewTopicModal.svelte';
   import NewDomainModal from './NewDomainModal.svelte';
 
@@ -30,8 +31,12 @@
 
   let domainTopics = $derived(domain ? topicsInDomain(topics, domain.id) : []);
   let sortedTopics = $derived([...domainTopics].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')));
+  let looseLessons = $derived(domain ? looseLessonsInDomain(lessons, domain.id).sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '')) : []);
   let stats = $derived(domain ? domainStats(topics, lessons, domain.id) : { topics: 0, lessons: 0, played: 0, listeningSeconds: 0 });
   let zoneClass = $derived(domain ? `zone-${normalizeDomainPlate(domain.plate)}` : 'zone-cyan');
+  let backHref = $derived(route.tab === 'library' ? '#library' : '#home');
+  let topicHrefFor = $derived((id) => `#${route.tab}/topic/${encodeURIComponent(id)}`);
+  let lessonHrefFor = $derived((id) => `#${route.tab}/lesson/${encodeURIComponent(id)}`);
 
   let newTopicOpen = $state(false);
   let editOpen = $state(false);
@@ -40,12 +45,12 @@
 {#if notFound}
   <div class="lib-empty">
     <div class="big">Domain not found</div>
-    <div>It may have been removed. <button type="button" class="text-link" onclick={() => go('#home')}>Back to Home →</button></div>
+    <div>It may have been removed. <button type="button" class="text-link" onclick={() => go(backHref)}>Back →</button></div>
   </div>
 {:else if domain}
 <div class={`content-surface entered-surface domain-view ${zoneClass}`}>
   <div class="surface-header press-sheet">
-    <button class="surface-back" aria-label="Back to Home" onclick={() => go('#home')}>
+    <button class="surface-back" aria-label="Back" onclick={() => go(backHref)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
     <div class="surface-head-text">
@@ -85,7 +90,7 @@
         {@const st = topicStats(lessons, t.id)}
         {@const plannedCount = normalizeSyllabus(t.syllabus).slots.length}
         {@const lessonCount = plannedCount || st.total}
-        <button type="button" class="topic-card" onclick={() => go(`#home/topic/${encodeURIComponent(t.id)}`)}>
+        <button type="button" class="topic-card" onclick={() => go(topicHrefFor(t.id))}>
           <span class="spot-stamp topic-stamp">T</span>
           <span class="topic-card-body">
             <span class="topic-card-name">{t.name}</span>
@@ -100,6 +105,20 @@
       {/each}
     {/if}
   </div>
+
+  {#if looseLessons.length}
+    <div class="surface-section-head domain-loose-head">
+      <div>
+        <div class="cap">Loose in this domain</div>
+        <div class="hint">Lessons filed to {domain.name}, not yet placed in a topic.</div>
+      </div>
+    </div>
+    <div class="lesson-list">
+      {#each looseLessons as lesson (lesson.id)}
+        <LessonRow item={lesson} lessonHref={lessonHrefFor(lesson.id)} />
+      {/each}
+    </div>
+  {/if}
 </div>
 
 <NewTopicModal open={newTopicOpen} domainId={domain.id} onClose={() => newTopicOpen = false} />

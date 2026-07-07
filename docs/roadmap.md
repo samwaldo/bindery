@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.5.3 Entry Flow Polish is the current build: Home opens with playable recent lessons, section headers are quieter, decorative print marks sit in the page background, and one-off lessons have clearer paths into deeper topic work.
+TP-16.5.4 Domain Browsing + Install Polish is the current build: Library has a real Domains lane, Home separates Browse Domains from Browse Topics, loose lessons can be filed under domains without forcing a topic, and the app has install-ready Bindery icons.
 
 Shipped foundations:
 
@@ -104,6 +104,15 @@ Status: shipped through TP-15.4.
 - Move CMYK/registration marks into the page background instead of inside primary controls.
 - Add one-off lesson continuation actions: build a syllabus from this lesson, or reopen the source conversation.
 - Add Create new topic from this inside the Move to dialog.
+
+### TP-16.5.4 - Domain Browsing + Install Polish
+
+- Add a Domains segment to Library and allow Library domain drill-in.
+- Split Home browsing into recent Domains and recent Topics shelves.
+- Let loose lessons file under a domain while remaining outside any topic.
+- Rework Lesson Move to destinations around Loose Leaf, Domains, and Specific Topics.
+- Keep Studio's New Session action aligned on mobile and normalize pinned voice-chip color.
+- Add Bindery favicon, Apple touch icon, and web app manifest assets.
 
 Deferred beyond this sequence:
 

@@ -622,6 +622,7 @@ const Slessons = [
   { id:'l4', topicId:'t3', status:'published', durationSeconds:120 },
   { id:'l5', topicId:null, status:'draft' }, // unfiled
   { id:'l6', topicId:'t1', status:'published', deletedAt:'x', durationSeconds:99 }, // deleted → not live
+  { id:'l7', topicId:null, domainId:Sdomain, status:'published', lastPlayedAt:'2026-01-02', durationSeconds:45 }, // loose inside domain
 ];
 check('stats.isLive', stats.isLive({})===true && stats.isLive({archivedAt:'x'})===false && stats.isLive(null)===false);
 check('stats.topicsInDomain excludes archived + other-domain', JSON.stringify(stats.topicsInDomain(Stopics,Sdomain).map(t=>t.id))==='["t1"]');
@@ -630,8 +631,9 @@ check('stats.orderLessons position-then-nulls-last', JSON.stringify(stats.orderL
 const tst = stats.topicStats(Slessons,'t1');
 check('stats.topicStats counts', tst.total===3 && tst.published===2 && tst.drafts===1 && tst.played===1 && tst.listeningSeconds===90);
 const dst = stats.domainStats(Stopics,Slessons,Sdomain);
-check('stats.domainStats counts', dst.topics===1 && dst.lessons===3 && dst.played===1 && dst.published===2 && dst.listeningSeconds===90);
-check('stats.unfiledLessons = topicId null + live', JSON.stringify(stats.unfiledLessons(Slessons).map(l=>l.id))==='["l5"]');
+check('stats.domainStats counts domain loose lessons', dst.topics===1 && dst.lessons===4 && dst.played===2 && dst.published===3 && dst.listeningSeconds===135);
+check('stats.looseLessonsInDomain = topicId null + domainId', JSON.stringify(stats.looseLessonsInDomain(Slessons,Sdomain).map(l=>l.id))==='["l7"]');
+check('stats.unfiledLessons = topicId null + live', JSON.stringify(stats.unfiledLessons(Slessons).map(l=>l.id))==='["l5","l7"]');
 
 // ============ HOME DASHBOARD ============
 localStorage.removeItem(home.HOME_PINNED_TOPICS_KEY);
@@ -646,17 +648,21 @@ homePins = home.writePinnedTopicIds(['a','b','c','d','e']);
 check('home pins: capped at four', JSON.stringify(homePins)==='["a","b","c","d"]');
 
 const homeTopics = [
-  { id:'topic_recent', name:'Recent', updatedAt:'2026-07-04', archivedAt:null, deletedAt:null },
-  { id:'topic_older', name:'Older', updatedAt:'2026-07-03', archivedAt:null, deletedAt:null },
-  { id:'topic_pinned', name:'Pinned', updatedAt:'2026-07-01', archivedAt:null, deletedAt:null },
-  { id:'topic_archived', name:'Archived', updatedAt:'2026-07-05', archivedAt:'x', deletedAt:null },
+  { id:'topic_recent', name:'Recent', domainId:'home_dom_recent', updatedAt:'2026-07-04', archivedAt:null, deletedAt:null },
+  { id:'topic_older', name:'Older', domainId:'home_dom_old', updatedAt:'2026-07-03', archivedAt:null, deletedAt:null },
+  { id:'topic_pinned', name:'Pinned', domainId:'home_dom_old', updatedAt:'2026-07-01', archivedAt:null, deletedAt:null },
+  { id:'topic_archived', name:'Archived', domainId:'home_dom_recent', updatedAt:'2026-07-05', archivedAt:'x', deletedAt:null },
 ];
 const homeLessons = [
-  { id:'hr1', topicId:'topic_recent', status:'published', audioBlob:{}, createdAt:'2026-07-02T10:00:00Z', lastPlayedAt:'2026-07-06T10:00:00Z', archivedAt:null, deletedAt:null },
+  { id:'hr1', topicId:'topic_recent', domainId:'home_dom_recent', status:'published', audioBlob:{}, createdAt:'2026-07-02T10:00:00Z', lastPlayedAt:'2026-07-06T10:00:00Z', archivedAt:null, deletedAt:null },
   { id:'hr2', topicId:'topic_recent', status:'published', audioBlob:{}, createdAt:'2026-07-03T10:00:00Z', lastPlayedAt:'2026-07-05T10:00:00Z', archivedAt:null, deletedAt:null },
   { id:'ho1', topicId:'topic_older', status:'published', audioBlob:{}, createdAt:'2026-07-04T10:00:00Z', lastPlayedAt:'2026-07-04T10:00:00Z', archivedAt:null, deletedAt:null },
   { id:'ha1', topicId:'topic_archived', status:'published', audioBlob:{}, createdAt:'2026-07-05T10:00:00Z', lastPlayedAt:'2026-07-06T11:00:00Z', archivedAt:null, deletedAt:null },
   { id:'draft_no_audio', topicId:'topic_recent', status:'draft', createdAt:'2026-07-07T10:00:00Z', archivedAt:null, deletedAt:null },
+];
+const homeDomains = [
+  { id:'home_dom_old', name:'Old', updatedAt:'2026-07-01', archivedAt:null, deletedAt:null },
+  { id:'home_dom_recent', name:'Recent', updatedAt:'2026-07-02', archivedAt:null, deletedAt:null },
 ];
 const listeningTopics = home.homeListeningTopics(homeTopics, homeLessons, ['topic_pinned']);
 check('home listening: pinned first then unique recent topics',
@@ -668,6 +674,10 @@ check('home listening lessons: playable audio only, recent first',
   JSON.stringify(listeningLessons.map(lesson=>lesson.id))==='["ha1","hr1","hr2","ho1"]');
 check('home starter lesson: prompt seed fallback',
   home.starterLesson([{ id:'example_lesson_prompts', title:'Tips for good prompts', deletedAt:null }]).id==='example_lesson_prompts');
+check('home recent domains: actioned by lesson playback',
+  JSON.stringify(home.recentDomains(homeDomains, homeTopics, homeLessons).map(domain=>domain.id))==='["home_dom_recent","home_dom_old"]');
+check('home recent topics: actioned by lesson playback',
+  JSON.stringify(home.recentTopics(homeTopics, homeLessons).map(topic=>topic.id))==='["topic_recent","topic_older","topic_pinned"]');
 
 const queueTopics = [
   { id:'queue_review', name:'Review', updatedAt:'2026-07-06', syllabus:{ slots:[{id:'slot_review',title:'Review slot',position:1,lessonId:'draft_review'}] } },

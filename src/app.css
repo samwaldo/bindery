@@ -4466,6 +4466,10 @@
   .studio-header,
   .home-hero,
   .more-header {
+    align-items: center;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
     min-height: 68px;
     padding: 12px 16px;
   }
@@ -4523,10 +4527,10 @@
   }
   .home-lesson-play {
     align-items: center;
-    background: var(--vermilion);
+    background: var(--zone);
     border: 0;
     border-right: var(--contour);
-    color: #fffdf4;
+    color: var(--zone-contrast);
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -4535,6 +4539,7 @@
   }
   .home-lesson-play:hover {
     background: var(--ink);
+    color: #fffdf4;
   }
   .home-lesson-open {
     background: transparent;
@@ -4597,6 +4602,17 @@
     font-size: 10px;
     line-height: 1.45;
   }
+  .home-topic-shelf,
+  .library-domain-list {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 14px;
+  }
+  .home-topic-shelf .topic-card,
+  .library-domain-list .domain-card {
+    min-width: 0;
+  }
   .lesson-next-actions {
     align-items: center;
     background: #fffdf4;
@@ -4629,6 +4645,24 @@
     background: var(--ink);
     color: #fffdf4;
   }
+  .move-picker-section {
+    color: var(--slate);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin: 8px 2px 0;
+    text-transform: uppercase;
+  }
+  .pinned-chip.voice {
+    color: var(--ink);
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+  .pinned-chip.voice:hover,
+  .pinned-chip.voice.active {
+    color: var(--zone);
+  }
 
   @media (max-width: 719px) {
     .curriculum-modal {
@@ -4649,6 +4683,18 @@
       grid-template-columns: 1fr 1fr;
     }
     .home-lesson-grid {
+      grid-template-columns: 1fr;
+    }
+    .studio-header {
+      align-items: center;
+      flex-direction: row;
+    }
+    .studio-header .studio-action-btn {
+      flex-shrink: 0;
+      padding-inline: 10px;
+    }
+    .home-topic-shelf,
+    .library-domain-list {
       grid-template-columns: 1fr;
     }
     .home-starter-card,

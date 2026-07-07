@@ -16,6 +16,7 @@
   import { formatTime, formatElapsed, formatBytes, formatCost } from '../format.js';
   import { claudeModelLabel } from '../constants.js';
   import NewTopicModal from './NewTopicModal.svelte';
+  import NewDomainModal from './NewDomainModal.svelte';
 
   // --- data ---
   let item = $state(null);
@@ -194,7 +195,9 @@
   // --- move ---
   let moveOpen = $state(false);
   let newTopicOpen = $state(false);
+  let newDomainOpen = $state(false);
   let moveTopics = $derived([...topics.filter(t => !t.archivedAt && !t.deletedAt)].sort((a, b) => (a.name || '').localeCompare(b.name || '')));
+  let moveDomains = $derived([...domains.filter(d => !d.archivedAt && !d.deletedAt)].sort((a, b) => (a.name || '').localeCompare(b.name || '')));
   async function unlinkSyllabusSlot() {
     if (!item.syllabusSlotId || !item.topicId) return;
     const oldTopic = await dbGetTopic(item.topicId);
@@ -219,6 +222,18 @@
     await reload();
     player.lessonsBump++;
     showToast(topicId ? `Moved to ${topics.find(t => t.id === topicId)?.name || 'topic'}` : 'Moved to Loose Leaf');
+  }
+  async function moveToDomain(domainId) {
+    if (item.topicId) await unlinkSyllabusSlot();
+    const domainName = domains.find(d => d.id === domainId)?.name || 'domain';
+    item.topicId = null;
+    item.domainId = domainId;
+    item.position = null;
+    await dbUpdateItem(item);
+    moveOpen = false;
+    await reload();
+    player.lessonsBump++;
+    showToast(`Filed in ${domainName}`);
   }
 
   function deleteLesson() {
@@ -253,6 +268,11 @@
   function buildSyllabusFromLesson() {
     moveOpen = false;
     newTopicOpen = true;
+  }
+
+  function createDomainFromMove() {
+    moveOpen = false;
+    newDomainOpen = true;
   }
 </script>
 
@@ -459,19 +479,29 @@
     <div class="modal-title">Move to…</div>
     <div class="move-picker-list">
       {#if item}
-        {@const inInbox = item.topicId == null}
+        {@const inInbox = item.topicId == null && item.domainId == null}
         <button class="move-picker-item" class:current={inInbox} onclick={() => { if (!inInbox) moveTo(null); }}>
           <span>Loose Leaf</span>{#if inInbox}<span class="tag">current</span>{/if}
         </button>
+        <div class="move-picker-section">Domains</div>
+        {#each moveDomains as d (d.id)}
+          {@const hereDomain = item.topicId == null && item.domainId === d.id}
+          <button class="move-picker-item" class:current={hereDomain} onclick={() => { if (!hereDomain) moveToDomain(d.id); }}>
+            <span>{d.name}</span>{#if hereDomain}<span class="tag">current</span>{/if}
+          </button>
+        {/each}
+        <button class="move-picker-item create" onclick={createDomainFromMove}>
+          <span>+ Create new domain</span>
+        </button>
+        {#if moveTopics.length}
+          <div class="move-picker-section">Specific topics</div>
+        {/if}
         {#each moveTopics as t (t.id)}
           {@const here = item.topicId === t.id}
           <button class="move-picker-item" class:current={here} onclick={() => { if (!here) moveTo(t.id); }}>
             <span>{t.name}</span>{#if here}<span class="tag">current</span>{/if}
           </button>
         {/each}
-        <button class="move-picker-item create" onclick={buildSyllabusFromLesson}>
-          <span>+ Create new topic from this</span>
-        </button>
       {/if}
     </div>
     <div class="modal-actions"><button class="settings-action-btn" onclick={() => moveOpen = false}>Cancel</button></div>
@@ -486,6 +516,16 @@
   onSaved={async (savedTopic) => {
     topics = [...topics.filter(t => t.id !== savedTopic.id), savedTopic];
     await moveTo(savedTopic.id);
+  }}
+/>
+<NewDomainModal
+  open={newDomainOpen}
+  navigateOnCreate={false}
+  onClose={() => newDomainOpen = false}
+  onSaved={async (savedDomainId) => {
+    const savedDomain = await dbGetDomain(savedDomainId);
+    if (savedDomain) domains = [...domains.filter(d => d.id !== savedDomain.id), savedDomain];
+    await moveToDomain(savedDomainId);
   }}
 />
 {/if}

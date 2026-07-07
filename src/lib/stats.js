@@ -12,6 +12,10 @@ export function lessonsInTopic(lessons, topicId) {
   return lessons.filter(l => isLive(l) && l.topicId === topicId);
 }
 
+export function looseLessonsInDomain(lessons, domainId) {
+  return lessons.filter(l => isLive(l) && l.topicId == null && l.domainId === domainId);
+}
+
 // Lessons ordered by position (nulls last), then createdAt — the canonical
 // topic/lesson order used everywhere lessons are listed in sequence.
 export function orderLessons(lessons) {
@@ -37,7 +41,7 @@ export function topicStats(lessons, topicId) {
 export function domainStats(topics, lessons, domainId) {
   const dTopics = topicsInDomain(topics, domainId);
   const ids = new Set(dTopics.map(t => t.id));
-  const dLessons = lessons.filter(l => isLive(l) && ids.has(l.topicId));
+  const dLessons = lessons.filter(l => isLive(l) && (ids.has(l.topicId) || (l.topicId == null && l.domainId === domainId)));
   return {
     topics: dTopics.length,
     lessons: dLessons.length,

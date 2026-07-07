@@ -6,7 +6,7 @@
   // Low-friction domain creation/edit. Per the design direction this is a SEED,
   // not a brief: a name is enough; the casual "what are you getting into?" line is
   // optional and the domain's memory grows from use. Pass `domain` to edit.
-  let { open = false, domain = null, onClose, onSaved } = $props();
+  let { open = false, domain = null, navigateOnCreate = true, onClose, onSaved } = $props();
 
   let nameValue = $state('');
   let seedValue = $state('');
@@ -35,7 +35,7 @@
     close();
     showToast(isEdit ? 'Domain updated' : 'Domain created');
     onSaved && onSaved(id);
-    if (!isEdit) go(`#home/domain/${encodeURIComponent(id)}`);
+    if (!isEdit && navigateOnCreate) go(`#home/domain/${encodeURIComponent(id)}`);
   }
   function onKey(e) {
     if (e.key === 'Escape') close();

@@ -2,9 +2,10 @@
   import { route, go } from '../stores/app.svelte.js';
   import { dbGetAllItems, dbGetAllTopics, dbGetAllDomains, ensureDefaultDomain, normalizeDomainPlate } from '../db.js';
   import { player } from '../stores/player.svelte.js';
-  import { isLive, unfiledLessons, topicStats } from '../stats.js';
+  import { domainStats, isLive, unfiledLessons, topicStats } from '../stats.js';
   import { normalizeSyllabus } from '../curriculum.js';
   import LessonRow from './LessonRow.svelte';
+  import Domain from './Domain.svelte';
   import Topic from './Topic.svelte';
   import Lesson from './Lesson.svelte';
   import NewTopicModal from './NewTopicModal.svelte';
@@ -51,6 +52,7 @@
 
   let visibleLessons = $derived(lessons.filter(isLive));
   let visibleTopics = $derived(topics.filter(isLive));
+  let visibleDomains = $derived(domains.filter(isLive));
 
   function applyFilterSort(items) {
     let out = [...items];
@@ -94,6 +96,14 @@
     if (searchQuery) { const q = searchQuery.toLowerCase(); t = t.filter(x => (x.name || '').toLowerCase().includes(q)); }
     return [...t].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   });
+  let domainCards = $derived.by(() => {
+    let d = visibleDomains;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      d = d.filter(domain => (domain.name || '').toLowerCase().includes(q) || (domain.seedPrompt || '').toLowerCase().includes(q));
+    }
+    return [...d].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  });
   function domainName(id) { return domains.find(d => d.id === id)?.name || 'Domain'; }
   function domainPlate(id) { return normalizeDomainPlate(domains.find(d => d.id === id)?.plate); }
   function topicForLesson(item) { return item.topicId ? topics.find(topic => topic.id === item.topicId) || null : null; }
@@ -108,12 +118,14 @@
 
   // Library owns the yellow plate; individual topic/domain rows keep their own plates.
   let zoneClass = $derived('zone-yellow');
-  let heroTitle = $derived(segment === 'inbox' ? 'Loose Leaf' : segment === 'topics' ? 'Topics' : 'All audio');
+  let heroTitle = $derived(segment === 'inbox' ? 'Loose Leaf' : segment === 'domains' ? 'Domains' : segment === 'topics' ? 'Topics' : 'All audio');
 
   let newTopicOpen = $state(false);
 </script>
 
-{#if route.tab === 'library' && route.view === 'topic'}
+{#if route.tab === 'library' && route.view === 'domain'}
+  <Domain />
+{:else if route.tab === 'library' && route.view === 'topic'}
   <Topic />
 {:else if route.tab === 'library' && route.view === 'lesson'}
   <Lesson />
@@ -128,7 +140,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
       <input type="search" placeholder="Search by title or content..." bind:value={searchQuery} />
     </div>
-    {#if segment !== 'topics'}
+    {#if segment !== 'topics' && segment !== 'domains'}
       <div class="bespoke-picker library-sort-picker">
         <button type="button" class="bespoke-picker-trigger" aria-expanded={sortOpen} onclick={() => sortOpen = !sortOpen}>
           <span>{sortLabel}</span>
@@ -152,11 +164,30 @@
   <div class="library-segments">
     <button class="lib-seg" class:active={segment === 'all'} onclick={() => setSegment('all')}>All</button>
     <button class="lib-seg unfiled-seg" class:active={segment === 'inbox'} onclick={() => setSegment('inbox')}>Loose Leaf</button>
+    <button class="lib-seg" class:active={segment === 'domains'} onclick={() => setSegment('domains')}>Domains</button>
     <button class="lib-seg" class:active={segment === 'topics'} onclick={() => setSegment('topics')}>Topics</button>
   </div>
 
   <div class="library-list">
-    {#if segment === 'topics'}
+    {#if segment === 'domains'}
+      {#if visibleDomains.length === 0}
+        <div class="topics-empty"><div class="big">No domains yet</div></div>
+      {:else}
+        <div class="domain-launcher library-domain-list" aria-label="Domains">
+          {#each domainCards as domain (domain.id)}
+            {@const st = domainStats(topics, lessons, domain.id)}
+            <button type="button" class={`domain-card zone-${normalizeDomainPlate(domain.plate)}`} onclick={() => go(`#library/domain/${encodeURIComponent(domain.id)}`)}>
+              <span class="spot-stamp domain-stamp">D</span>
+              <span class="domain-card-body">
+                <span class="domain-card-name">{domain.name}</span>
+                <span class="domain-card-meta">{st.topics} topic{st.topics !== 1 ? 's' : ''} · {st.lessons} lesson{st.lessons !== 1 ? 's' : ''}</span>
+                {#if domain.seedPrompt}<span class="domain-card-seed">{domain.seedPrompt}</span>{/if}
+              </span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+    {:else if segment === 'topics'}
       {#if visibleTopics.length === 0}
         <div class="topics-empty"><div class="big">No topics yet</div><button type="button" class="cta" onclick={() => newTopicOpen = true}>+ New topic</button></div>
       {:else}
