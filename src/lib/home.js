@@ -75,6 +75,55 @@ export function starterLesson(lessons) {
     || null;
 }
 
+function stampValue(value) {
+  return value ? new Date(value).getTime() || 0 : 0;
+}
+
+function lessonActionStamp(lesson) {
+  return Math.max(
+    stampValue(lesson.lastPlayedAt),
+    stampValue(lesson.updatedAt),
+    stampValue(lesson.createdAt),
+  );
+}
+
+export function recentDomains(domains, topics, lessons, limit = 3) {
+  const liveTopics = topics.filter(isLive);
+  const liveLessons = lessons.filter(isLive);
+  return domains
+    .filter(isLive)
+    .map(domain => {
+      const topicIds = new Set(liveTopics.filter(topic => topic.domainId === domain.id).map(topic => topic.id));
+      const activity = Math.max(
+        stampValue(domain.updatedAt || domain.createdAt),
+        ...liveTopics.filter(topic => topic.domainId === domain.id).map(topic => stampValue(topic.updatedAt || topic.createdAt)),
+        ...liveLessons
+          .filter(lesson => lesson.domainId === domain.id || topicIds.has(lesson.topicId))
+          .map(lessonActionStamp),
+      );
+      return { domain, activity };
+    })
+    .sort((a, b) => b.activity - a.activity || (a.domain.name || '').localeCompare(b.domain.name || ''))
+    .slice(0, limit)
+    .map(entry => entry.domain);
+}
+
+export function recentTopics(topics, lessons, limit = 3) {
+  const liveLessons = lessons.filter(isLive);
+  return topics
+    .filter(isLive)
+    .map(topic => {
+      const activity = Math.max(
+        stampValue(topic.updatedAt || topic.createdAt),
+        ...liveLessons.filter(lesson => lesson.topicId === topic.id).map(lessonActionStamp),
+      );
+      return { topic, activity };
+    })
+    .sort((a, b) => b.activity - a.activity || (a.topic.name || '').localeCompare(b.topic.name || ''))
+    .slice(0, limit)
+    .map(entry => entry.topic);
+}
+
 export function homeBuildQueue(topics, lessons, limit = HOME_TOPIC_LIMIT) {
   const liveLessons = lessons.filter(isLive);
   return topics

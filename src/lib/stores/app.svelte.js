@@ -6,7 +6,7 @@ const VALID_TABS = ['home', 'studio', 'library', 'more'];
 // view/route: current tab + the drilled-in surface within it.
 // `view` is the surface shown inside the active tab:
 //   home    → 'home' (domain launcher) | 'domain' | 'topic' | 'lesson'
-//   library → 'library' (browse)       | 'topic'  | 'lesson'
+//   library → 'library' (browse)       | 'domain' | 'topic' | 'lesson'
 // domainId/topicId/lessonId hold the id for the matching surface (null otherwise).
 export const route = $state({
   tab: 'home', view: 'home',
@@ -60,8 +60,7 @@ export function applyHash() {
     const kind = drill[2];
     const id = decodeURIComponent(drill[3]);
     clearDrill();
-    // Domains live under Home; route them to the Home tab regardless of prefix.
-    route.tab = kind === 'domain' ? 'home' : tab;
+    route.tab = tab;
     route.view = kind;
     if (kind === 'domain') route.domainId = id;
     else if (kind === 'topic') route.topicId = id;

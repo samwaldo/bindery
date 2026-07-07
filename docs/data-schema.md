@@ -1,6 +1,6 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-16.5.3.
+This document describes the app's local data contracts as of TP-16.5.4.
 
 ## Storage Authorities
 
@@ -177,5 +177,6 @@ Exports are backup zips:
 - TP-16.5 adds only localStorage-backed Home/Library preferences. IndexedDB remains v3.
 - TP-16.5.1 renames the visible one-off destination to Loose Leaf but keeps lessons with no topic stored as `topicId: null`. IndexedDB remains v3.
 - TP-16.5.3 adds Home entry-flow and Lesson continuation UI only. IndexedDB remains v3.
+- TP-16.5.4 uses the existing lesson `domainId` field for domain-filed loose lessons (`topicId: null`) and adds install icons/manifest. IndexedDB remains v3.
 - TP-15.4 adds an optional `plate` field to domains and back-fills missing values at runtime. No index or DB-version bump is required.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.

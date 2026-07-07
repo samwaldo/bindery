@@ -5,7 +5,7 @@
   import { openChat } from '../stores/chat.svelte.js';
   import { domainStats, topicStats } from '../stats.js';
   import {
-    homeBuildQueue, homeListeningLessons, starterLesson,
+    homeBuildQueue, homeListeningLessons, recentDomains, recentTopics, starterLesson,
   } from '../home.js';
   import { formatTime } from '../format.js';
   import { normalizeSyllabus } from '../curriculum.js';
@@ -36,6 +36,8 @@
   let visibleDomains = $derived(domains.filter(d => !d.archivedAt && !d.deletedAt));
   let listeningLessons = $derived(homeListeningLessons(lessons));
   let suggestedStarter = $derived(starterLesson(lessons));
+  let domainShelf = $derived(recentDomains(visibleDomains, topics, lessons));
+  let topicShelf = $derived(recentTopics(topics, lessons));
   let buildQueue = $derived(homeBuildQueue(topics, lessons));
 
   function domainForTopic(topic) {
@@ -142,12 +144,11 @@
     </section>
 
     <section class="home-band">
-      <button type="button" class="home-band-head" onclick={() => openLibrary()}>
+      <button type="button" class="home-band-head" onclick={() => openLibrary('domains')}>
         <span>
-          <span class="cap">Browse domains</span>
-          <strong>Pick up a subject</strong>
+          <strong>Browse Domains</strong>
         </span>
-        <span class="home-band-link">Open Library →</span>
+        <span class="home-band-link">See all →</span>
       </button>
       <div class="domain-launcher" aria-label="Domains">
         {#if visibleDomains.length === 0}
@@ -156,7 +157,7 @@
             <div>Reload the page if this does not resolve.</div>
           </div>
         {:else}
-          {#each visibleDomains as domain (domain.id)}
+          {#each domainShelf as domain (domain.id)}
             {@const st = domainStats(topics, lessons, domain.id)}
             <button type="button" class={`domain-card zone-${normalizeDomainPlate(domain.plate)}`} onclick={() => go(`#home/domain/${encodeURIComponent(domain.id)}`)}>
               <span class="spot-stamp domain-stamp">D</span>
@@ -171,11 +172,42 @@
       </div>
     </section>
 
+    <section class="home-band">
+      <button type="button" class="home-band-head" onclick={() => openLibrary('topics')}>
+        <span>
+          <strong>Browse Topics</strong>
+        </span>
+        <span class="home-band-link">See all →</span>
+      </button>
+      <div class="home-topic-shelf">
+        {#if topicShelf.length === 0}
+          <div class="lib-empty">
+            <div class="big">No topics yet</div>
+            <div>Create a topic when you want a lesson sequence instead of a loose page.</div>
+          </div>
+        {:else}
+          {#each topicShelf as topic (topic.id)}
+            {@const domain = domainForTopic(topic)}
+            {@const st = topicStats(lessons, topic.id)}
+            <button type="button" class={`topic-card zone-${normalizeDomainPlate(domain?.plate)}`} onclick={() => go(`#home/topic/${encodeURIComponent(topic.id)}`)}>
+              <span class="spot-stamp topic-stamp">T</span>
+              <span class="topic-card-body">
+                <span class="topic-card-name">{topic.name}</span>
+                <span class="topic-card-meta">
+                  <span>{domain?.name || 'Domain'}</span><span class="sep">·</span>
+                  <span>{st.published}/{st.total} audio ready</span>
+                </span>
+              </span>
+            </button>
+          {/each}
+        {/if}
+      </div>
+    </section>
+
     <section class="home-band home-start-band">
       <div class="home-band-head static">
         <span>
-          <span class="cap">Start something</span>
-          <strong>Four ways into the workshop</strong>
+          <strong>Start Something</strong>
         </span>
       </div>
       <div class="home-start-grid">
@@ -198,8 +230,7 @@
       <section class="home-band home-building-band">
         <button type="button" class="home-band-head" onclick={() => openLibrary('topics')}>
           <span>
-            <span class="cap">Continue building</span>
-            <strong>Work waiting in your topics</strong>
+            <strong>Continue Building</strong>
           </span>
           <span class="home-band-link">Open all topics →</span>
         </button>
