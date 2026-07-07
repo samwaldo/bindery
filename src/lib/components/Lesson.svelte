@@ -1,7 +1,7 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
   import {
-    dbGetItem, dbGetTopic, dbGetDomain, dbGetAllTopics, normalizeDomainPlate,
+    dbGetItem, dbGetTopic, dbGetDomain, dbGetAllTopics, dbGetAllDomains, normalizeDomainPlate,
     dbUpdateItem, dbDeleteItem, dbGetOne, dbPutTopic,
   } from '../db.js';
   import { normalizeSyllabus } from '../curriculum.js';
@@ -15,11 +15,13 @@
   import { resolveRenderSettings, renderDraftAudio, renderErrorMessage, lastUsedRenderLabel } from '../render.js';
   import { formatTime, formatElapsed, formatBytes, formatCost } from '../format.js';
   import { claudeModelLabel } from '../constants.js';
+  import NewTopicModal from './NewTopicModal.svelte';
 
   // --- data ---
   let item = $state(null);
   let topic = $state(null);
   let domain = $state(null);
+  let domains = $state([]);
   let topics = $state([]);
   let sourceThread = $state(null);
   let notFound = $state(false);
@@ -34,7 +36,7 @@
     topic = l.topicId ? await dbGetTopic(l.topicId) : null;
     domain = l.domainId ? await dbGetDomain(l.domainId) : (topic && topic.domainId ? await dbGetDomain(topic.domainId) : null);
     sourceThread = l.sourceThreadId ? await dbGetOne('threads', l.sourceThreadId) : null;
-    topics = await dbGetAllTopics();
+    [topics, domains] = await Promise.all([dbGetAllTopics(), dbGetAllDomains()]);
   }
   $effect(() => {
     route.lessonId; route.view;
@@ -191,6 +193,7 @@
 
   // --- move ---
   let moveOpen = $state(false);
+  let newTopicOpen = $state(false);
   let moveTopics = $derived([...topics.filter(t => !t.archivedAt && !t.deletedAt)].sort((a, b) => (a.name || '').localeCompare(b.name || '')));
   async function unlinkSyllabusSlot() {
     if (!item.syllabusSlotId || !item.topicId) return;
@@ -241,6 +244,15 @@
   function openSourceThread() {
     if (!item?.sourceThreadId) return;
     openChatThread(item.sourceThreadId);
+  }
+
+  let syllabusSeedPrompt = $derived(item
+    ? `Use this lesson as the seed for a deeper listening syllabus.\n\nLesson title: ${item.title || 'Untitled'}\n\nLesson text:\n${item.text || ''}`
+    : '');
+
+  function buildSyllabusFromLesson() {
+    moveOpen = false;
+    newTopicOpen = true;
   }
 </script>
 
@@ -405,6 +417,21 @@
     </div>
   </div>
 
+  {#if isUnfiled || item.sourceThreadId}
+    <div class="lesson-next-actions">
+      <div>
+        <div class="cap">Go deeper</div>
+        <p>Turn this loose lesson into a longer path, or return to the conversation that made it.</p>
+      </div>
+      <div class="lesson-next-buttons">
+        <button type="button" class="lib-action-btn primary-soft" onclick={buildSyllabusFromLesson}>Build syllabus from this</button>
+        {#if item.sourceThreadId}
+          <button type="button" class="lib-action-btn" onclick={openSourceThread}>Expand in conversation</button>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
   <div class="lesson-actions-bar">
     <button class="lib-action-btn" onclick={() => moveOpen = true}>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg> Move to…
@@ -442,9 +469,23 @@
             <span>{t.name}</span>{#if here}<span class="tag">current</span>{/if}
           </button>
         {/each}
+        <button class="move-picker-item create" onclick={buildSyllabusFromLesson}>
+          <span>+ Create new topic from this</span>
+        </button>
       {/if}
     </div>
     <div class="modal-actions"><button class="settings-action-btn" onclick={() => moveOpen = false}>Cancel</button></div>
   </div>
 </div>
+
+<NewTopicModal
+  open={newTopicOpen}
+  domains={domains}
+  initialPrompt={syllabusSeedPrompt}
+  onClose={() => newTopicOpen = false}
+  onSaved={async (savedTopic) => {
+    topics = [...topics.filter(t => t.id !== savedTopic.id), savedTopic];
+    await moveTo(savedTopic.id);
+  }}
+/>
 {/if}

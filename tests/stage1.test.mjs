@@ -652,16 +652,22 @@ const homeTopics = [
   { id:'topic_archived', name:'Archived', updatedAt:'2026-07-05', archivedAt:'x', deletedAt:null },
 ];
 const homeLessons = [
-  { id:'hr1', topicId:'topic_recent', status:'published', lastPlayedAt:'2026-07-06T10:00:00Z', archivedAt:null, deletedAt:null },
-  { id:'hr2', topicId:'topic_recent', status:'published', lastPlayedAt:'2026-07-05T10:00:00Z', archivedAt:null, deletedAt:null },
-  { id:'ho1', topicId:'topic_older', status:'published', lastPlayedAt:'2026-07-04T10:00:00Z', archivedAt:null, deletedAt:null },
-  { id:'ha1', topicId:'topic_archived', status:'published', lastPlayedAt:'2026-07-06T11:00:00Z', archivedAt:null, deletedAt:null },
+  { id:'hr1', topicId:'topic_recent', status:'published', audioBlob:{}, createdAt:'2026-07-02T10:00:00Z', lastPlayedAt:'2026-07-06T10:00:00Z', archivedAt:null, deletedAt:null },
+  { id:'hr2', topicId:'topic_recent', status:'published', audioBlob:{}, createdAt:'2026-07-03T10:00:00Z', lastPlayedAt:'2026-07-05T10:00:00Z', archivedAt:null, deletedAt:null },
+  { id:'ho1', topicId:'topic_older', status:'published', audioBlob:{}, createdAt:'2026-07-04T10:00:00Z', lastPlayedAt:'2026-07-04T10:00:00Z', archivedAt:null, deletedAt:null },
+  { id:'ha1', topicId:'topic_archived', status:'published', audioBlob:{}, createdAt:'2026-07-05T10:00:00Z', lastPlayedAt:'2026-07-06T11:00:00Z', archivedAt:null, deletedAt:null },
+  { id:'draft_no_audio', topicId:'topic_recent', status:'draft', createdAt:'2026-07-07T10:00:00Z', archivedAt:null, deletedAt:null },
 ];
 const listeningTopics = home.homeListeningTopics(homeTopics, homeLessons, ['topic_pinned']);
 check('home listening: pinned first then unique recent topics',
   JSON.stringify(listeningTopics.map(entry=>entry.topic.id))==='["topic_pinned","topic_recent","topic_older"]');
 check('home listening: latest played lesson attached',
   listeningTopics.find(entry=>entry.topic.id==='topic_recent')?.lastPlayedLesson.id==='hr1');
+const listeningLessons = home.homeListeningLessons(homeLessons);
+check('home listening lessons: playable audio only, recent first',
+  JSON.stringify(listeningLessons.map(lesson=>lesson.id))==='["ha1","hr1","hr2","ho1"]');
+check('home starter lesson: prompt seed fallback',
+  home.starterLesson([{ id:'example_lesson_prompts', title:'Tips for good prompts', deletedAt:null }]).id==='example_lesson_prompts');
 
 const queueTopics = [
   { id:'queue_review', name:'Review', updatedAt:'2026-07-06', syllabus:{ slots:[{id:'slot_review',title:'Review slot',position:1,lessonId:'draft_review'}] } },

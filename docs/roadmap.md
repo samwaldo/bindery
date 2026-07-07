@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.5.2 Surface + Voice Polish is the current build: return to recently played or pinned topics, browse domains, start through four clear routes, find unfinished curriculum work, and keep section color, playback, render, and voice defaults aligned with the Bindery skin.
+TP-16.5.3 Entry Flow Polish is the current build: Home opens with playable recent lessons, section headers are quieter, decorative print marks sit in the page background, and one-off lessons have clearer paths into deeper topic work.
 
 Shipped foundations:
 
@@ -95,6 +95,15 @@ Status: shipped through TP-15.4.
 - Replace the harsh waveform visual with a dynamic left-to-right progress fill.
 - Simplify Lesson-detail render controls so the large Render action is not duplicated.
 - Seed Sloane and Sterling as pinned default voice profiles and refresh the preview text.
+
+### TP-16.5.3 - Entry Flow Polish
+
+- Make Home start with a Keep Listening section of playable recent lessons.
+- Use the seeded prompt lesson as the new-setup fallback when no playable audio exists yet.
+- Simplify Home, Library, and More hero bars into compact headers; Studio keeps New Session.
+- Move CMYK/registration marks into the page background instead of inside primary controls.
+- Add one-off lesson continuation actions: build a syllabus from this lesson, or reopen the source conversation.
+- Add Create new topic from this inside the Move to dialog.
 
 Deferred beyond this sequence:
 
