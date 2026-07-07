@@ -5,6 +5,16 @@
 // single file pushed imperatively becomes reactive in Library.svelte.
 import { dbUpdateItem } from '../db.js';
 
+export const JUMP_SECONDS_KEY = 'platen_player_jump_seconds';
+export const DEFAULT_JUMP_SECONDS = 15;
+
+export function normalizeJumpSeconds(value) {
+  if (value == null || value === '') return DEFAULT_JUMP_SECONDS;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_JUMP_SECONDS;
+  return Math.min(60, Math.max(5, Math.round(parsed)));
+}
+
 export const player = $state({
   current: null,        // loaded lesson (or null)
   shown: false,         // universal player bar visible
@@ -12,6 +22,7 @@ export const player = $state({
   curTime: 0,           // logical-aware current time (seconds)
   duration: 0,          // logical-aware duration (seconds)
   rate: parseFloat(localStorage.getItem('platen_playback_rate')) || 1.0,
+  jumpSeconds: normalizeJumpSeconds(localStorage.getItem(JUMP_SECONDS_KEY)),
   fsShown: false,       // fullscreen "now playing" open
   fsExpanded: true,     // fullscreen source-text section expanded
   fsClosing: false,     // fullscreen close animation in progress
@@ -134,6 +145,12 @@ export function skip(delta) {
   if (!el || !el.src) return;
   if (delta < 0) el.currentTime = Math.max(0, el.currentTime + delta);
   else el.currentTime = Math.min(el.duration || 0, el.currentTime + delta);
+}
+export function setJumpSeconds(value) {
+  const seconds = normalizeJumpSeconds(value);
+  player.jumpSeconds = seconds;
+  localStorage.setItem(JUMP_SECONDS_KEY, String(seconds));
+  return seconds;
 }
 export function seek(val) {
   const el = player.audioEl;

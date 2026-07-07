@@ -12,7 +12,7 @@
   import { DEFAULT_PREVIEW_TEXT, PREVIEW_TEXT_KEY, getPreviewText } from '../constants.js';
   import { formatBytes } from '../format.js';
   import { showToast, showModal } from '../stores/ui.svelte.js';
-  import { player } from '../stores/player.svelte.js';
+  import { player, setJumpSeconds } from '../stores/player.svelte.js';
   import { route, go } from '../stores/app.svelte.js';
   import { autoTitleSetting, setAutoTitleDefault } from '../stores/studio.svelte.js';
   import VoiceGrid from './VoiceGrid.svelte';
@@ -93,6 +93,8 @@
 
   let fsSourceDefault = $state(localStorage.getItem('platen_fs_source_default') || 'expanded');
   function onFsSourceChange() { localStorage.setItem('platen_fs_source_default', fsSourceDefault); }
+  let jumpSecondsValue = $state(player.jumpSeconds);
+  function onJumpSecondsChange() { jumpSecondsValue = setJumpSeconds(jumpSecondsValue); }
 
   let previewText = $state(getPreviewText());
   $effect(() => { localStorage.setItem(PREVIEW_TEXT_KEY, previewText); });
@@ -333,6 +335,11 @@
       <option value="remember">Remember last state</option>
     </select>
     <span class="hint">Controls whether the source text panel in the fullscreen "Now Playing" view starts open or closed.</span>
+  </div>
+  <div class="settings-row">
+    <label class="cap" for="jumpSeconds">Jump length</label>
+    <input type="number" id="jumpSeconds" min="5" max="60" step="5" bind:value={jumpSecondsValue} onchange={onJumpSecondsChange} onblur={onJumpSecondsChange} />
+    <span class="hint">Mini-player jumps use this length. Fullscreen outer jump buttons use twice this length.</span>
   </div>
 </div>
 

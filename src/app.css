@@ -1255,7 +1255,11 @@
     z-index: 1;
   }
   header { z-index: 70; }
-  nav.tab-nav { z-index: 60; }
+  nav.tab-nav {
+    position: relative;
+    top: auto;
+    z-index: 60;
+  }
   main { z-index: 1; }
 
   textarea, input[type="text"], input[type="password"], input[type="search"], select {
@@ -1976,14 +1980,14 @@
       linear-gradient(90deg, var(--vermilion) 0 var(--wave-progress), rgba(196, 190, 177, 0.85) var(--wave-progress) 100%);
   }
   .waveform-shell span {
-    flex: 1;
-    min-width: 2px;
+    flex: 0 0 7px;
+    width: 7px;
     height: var(--h);
     max-height: 100%;
     position: relative;
     z-index: 1;
     background: rgba(196, 190, 177, 0.78);
-    border-radius: 999px;
+    border-radius: 2px;
     box-shadow: inset 0 0 0 1px rgba(26, 23, 20, 0.08);
     transition: background 0.16s ease, transform 0.16s ease;
   }
@@ -2058,7 +2062,11 @@
   .fs-waveform {
     min-height: 92px;
     padding: 14px 18px 20px;
-    gap: 6px;
+    gap: 5px;
+  }
+  .fs-waveform span {
+    flex-basis: 8px;
+    width: 8px;
   }
   .fs-waveform::after {
     left: 18px;
