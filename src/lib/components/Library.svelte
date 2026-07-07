@@ -120,16 +120,7 @@
 {:else if route.tab === 'library'}
 <div class={`library-browse ${zoneClass}`}>
   <section class="home-hero library-hero press-sheet">
-    <div>
-      <div class="cap">Library</div>
-      <h2 class="bleed-title" data-title={heroTitle}>{heroTitle}</h2>
-      <p>{segment === 'inbox'
-        ? 'One-off lessons and loose pages that don\'t belong to a topic yet. Open one to file it.'
-        : segment === 'topics'
-        ? 'Every topic across your domains. Open one to see its lessons.'
-        : 'Everything you\'ve made — across every domain and topic, plus what\'s still loose.'}</p>
-    </div>
-    <button type="button" class="home-quick-btn" onclick={() => go('#studio')}>Open Studio</button>
+    <h2 class="bleed-title" data-title={heroTitle}>{heroTitle}</h2>
   </section>
 
   <div class="library-controls">

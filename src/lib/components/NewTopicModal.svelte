@@ -10,7 +10,7 @@
   import { showToast } from '../stores/ui.svelte.js';
 
   let {
-    open = false, domainId = null, domains = [], topic = null, onClose, onSaved,
+    open = false, domainId = null, domains = [], topic = null, initialPrompt = '', onClose, onSaved,
   } = $props();
 
   let step = $state('brief');
@@ -36,7 +36,7 @@
   $effect(() => {
     if (!open) return;
     const syllabus = normalizeSyllabus(topic?.syllabus);
-    promptValue = syllabus.description || '';
+    promptValue = syllabus.description || initialPrompt || '';
     nameValue = topic?.name || '';
     descValue = syllabus.description;
     pickedDomain = topic?.domainId || domainId || liveDomains[0]?.id || null;

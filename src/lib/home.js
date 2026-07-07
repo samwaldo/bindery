@@ -3,6 +3,8 @@ import { isLive } from './stats.js';
 
 export const HOME_PINNED_TOPICS_KEY = 'platen_home_pinned_topics';
 export const HOME_TOPIC_LIMIT = 4;
+export const HOME_LESSON_LIMIT = 4;
+export const STARTER_LESSON_ID = 'example_lesson_prompts';
 
 export function readPinnedTopicIds() {
   try {
@@ -53,6 +55,24 @@ export function homeListeningTopics(topics, lessons, pinnedIds = [], limit = HOM
     .filter(record => !record.pinned && record.lastPlayedAt)
     .sort((a, b) => String(b.lastPlayedAt).localeCompare(String(a.lastPlayedAt)));
   return [...pinned, ...recent].slice(0, limit);
+}
+
+export function homeListeningLessons(lessons, limit = HOME_LESSON_LIMIT) {
+  return lessons
+    .filter(lesson => isLive(lesson) && lesson.status === 'published' && lesson.audioBlob)
+    .sort((a, b) => {
+      const aPlayed = a.lastPlayedAt || '';
+      const bPlayed = b.lastPlayedAt || '';
+      if (aPlayed || bPlayed) return String(bPlayed).localeCompare(String(aPlayed));
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    })
+    .slice(0, limit);
+}
+
+export function starterLesson(lessons) {
+  return lessons.find(lesson => lesson.id === STARTER_LESSON_ID && isLive(lesson))
+    || lessons.find(lesson => isLive(lesson) && String(lesson.title || '').toLowerCase().includes('prompt'))
+    || null;
 }
 
 export function homeBuildQueue(topics, lessons, limit = HOME_TOPIC_LIMIT) {

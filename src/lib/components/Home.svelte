@@ -1,12 +1,13 @@
 <script>
   import { route, go } from '../stores/app.svelte.js';
   import { dbGetAllDomains, dbGetAllTopics, dbGetAllItems, ensureDefaultDomain, normalizeDomainPlate } from '../db.js';
-  import { player } from '../stores/player.svelte.js';
+  import { player, loadItemIntoPlayer } from '../stores/player.svelte.js';
   import { openChat } from '../stores/chat.svelte.js';
   import { domainStats, topicStats } from '../stats.js';
   import {
-    homeBuildQueue, homeListeningTopics, readPinnedTopicIds, togglePinnedTopic,
+    homeBuildQueue, homeListeningLessons, starterLesson,
   } from '../home.js';
+  import { formatTime } from '../format.js';
   import { normalizeSyllabus } from '../curriculum.js';
   import Domain from './Domain.svelte';
   import Topic from './Topic.svelte';
@@ -19,7 +20,6 @@
   let lessons = $state([]);
   let newDomainOpen = $state(false);
   let newTopicOpen = $state(false);
-  let pinnedTopicIds = $state(readPinnedTopicIds());
 
   // Only the launcher needs its own data; the drill-in surfaces load their own.
   let isLauncher = $derived(route.tab === 'home' && route.view === 'home');
@@ -27,7 +27,6 @@
   async function reload() {
     await ensureDefaultDomain();
     [domains, topics, lessons] = await Promise.all([dbGetAllDomains(), dbGetAllTopics(), dbGetAllItems()]);
-    pinnedTopicIds = readPinnedTopicIds();
   }
   $effect(() => {
     route.tab; route.view; player.lessonsBump;
@@ -35,20 +34,27 @@
   });
 
   let visibleDomains = $derived(domains.filter(d => !d.archivedAt && !d.deletedAt));
-  let listeningTopics = $derived(homeListeningTopics(topics, lessons, pinnedTopicIds));
+  let listeningLessons = $derived(homeListeningLessons(lessons));
+  let suggestedStarter = $derived(starterLesson(lessons));
   let buildQueue = $derived(homeBuildQueue(topics, lessons));
 
   function domainForTopic(topic) {
     return visibleDomains.find(domain => domain.id === topic.domainId) || null;
   }
 
+  function topicForLesson(lesson) {
+    return lesson.topicId ? topics.find(topic => topic.id === lesson.topicId) || null : null;
+  }
+
+  function domainForLesson(lesson) {
+    const lessonTopic = topicForLesson(lesson);
+    const domainId = lesson.domainId || lessonTopic?.domainId;
+    return visibleDomains.find(domain => domain.id === domainId) || null;
+  }
+
   function openLibrary(segment = null) {
     if (segment) localStorage.setItem('platen_library_segment', segment);
     go('#library');
-  }
-
-  function toggleTopicPin(topicId) {
-    pinnedTopicIds = togglePinnedTopic(topicId, pinnedTopicIds);
   }
 
   function relativeDate(timestamp) {
@@ -59,6 +65,17 @@
     if (days === 1) return 'Played yesterday';
     if (days < 7) return `Played ${days} days ago`;
     return `Played ${new Date(timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+  }
+
+  function playLesson(lesson) {
+    const el = player.audioEl;
+    if (player.current?.id === lesson.id && player.playing) el.pause();
+    else if (player.current?.id === lesson.id) el.play().catch(() => {});
+    else { loadItemIntoPlayer(lesson); el.play().catch(() => {}); }
+  }
+
+  function playLabel(lesson) {
+    return player.current?.id === lesson.id && player.playing ? 'Pause' : 'Play';
   }
 
   function buildHref(item) {
@@ -77,60 +94,52 @@
 {:else if route.tab === 'home'}
   <div class="home-dashboard">
     <section class="home-hero home-dashboard-hero press-sheet">
-      <div>
-        <div class="cap">Home</div>
-        <h2 class="bleed-title" data-title="Pick up the thread">Pick up the thread</h2>
-        <p>Return to what you were hearing, browse your shelves, or start a fresh leaf.</p>
-      </div>
-      <div class="home-hero-actions">
-        <button type="button" class="home-quick-btn" onclick={() => newTopicOpen = true}>New topic</button>
-        <button type="button" class="home-quick-btn secondary" onclick={() => openChat('oneoff')}>Ask anything</button>
-      </div>
+      <h2 class="bleed-title" data-title="Home">Home</h2>
     </section>
 
-    {#if listeningTopics.length}
-      <section class="home-band home-listening-band">
-        <button type="button" class="home-band-head" onclick={() => openLibrary('all')}>
-          <span>
-            <span class="cap">Continue listening</span>
-            <strong>Recently played and pinned topics</strong>
-          </span>
-          <span class="home-band-link">Open all audio →</span>
-        </button>
-        <div class="home-listening-grid">
-          {#each listeningTopics as entry (entry.topic.id)}
-            {@const domain = domainForTopic(entry.topic)}
-            {@const st = topicStats(lessons, entry.topic.id)}
-            <article class={`home-topic-card zone-${normalizeDomainPlate(domain?.plate)}`}>
-              <button
-                type="button"
-                class="home-topic-open"
-                onclick={() => go(`#home/topic/${encodeURIComponent(entry.topic.id)}`)}
-              >
-                <span class="spot-stamp topic-stamp">T</span>
-                <span class="home-topic-copy">
-                  <span class="home-topic-domain">{domain?.name || 'Loose Leaf'}</span>
-                  <span class="home-topic-name">{entry.topic.name}</span>
-                  <span class="home-topic-recent">
-                    {relativeDate(entry.lastPlayedAt)}
-                    {entry.lastPlayedLesson ? ` · ${entry.lastPlayedLesson.title}` : ''}
-                  </span>
-                  <span class="home-topic-progress">{st.played}/{st.total} played · {st.published} audio ready</span>
+    <section class="home-band home-listening-band">
+      <button type="button" class="home-band-head" onclick={() => openLibrary('all')}>
+        <span>
+          <strong>Keep listening</strong>
+        </span>
+        <span class="home-band-link">Open Library →</span>
+      </button>
+      {#if listeningLessons.length}
+        <div class="home-lesson-grid">
+          {#each listeningLessons as lesson (lesson.id)}
+            {@const lessonTopic = topicForLesson(lesson)}
+            {@const lessonDomain = domainForLesson(lesson)}
+            <article class={`home-lesson-card zone-${normalizeDomainPlate(lessonDomain?.plate)}`}>
+              <button type="button" class="home-lesson-play" onclick={() => playLesson(lesson)} aria-label={`${playLabel(lesson)} ${lesson.title || 'lesson'}`}>
+                {#if player.current?.id === lesson.id && player.playing}
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h4v12H6zm8 0h4v12h-4z"/></svg>
+                {:else}
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                {/if}
+              </button>
+              <button type="button" class="home-lesson-open" onclick={() => go(`#home/lesson/${encodeURIComponent(lesson.id)}`)}>
+                <span class="home-lesson-title">{lesson.title || 'Untitled'}</span>
+                <span class="home-lesson-meta">
+                  {lessonTopic ? `${lessonTopic.name} · ` : 'Loose Leaf · '}{formatTime(lesson.durationSeconds || 0)}
+                  {lesson.lastPlayedAt ? ` · ${relativeDate(lesson.lastPlayedAt)}` : ''}
                 </span>
               </button>
-              <button
-                type="button"
-                class:active={entry.pinned}
-                class="home-topic-pin"
-                aria-label={entry.pinned ? `Unpin ${entry.topic.name}` : `Pin ${entry.topic.name}`}
-                title={entry.pinned ? 'Unpin from Home' : 'Pin to Home'}
-                onclick={() => toggleTopicPin(entry.topic.id)}
-              >★</button>
             </article>
           {/each}
         </div>
-      </section>
-    {/if}
+      {:else}
+        <div class="home-starter-card">
+          <div>
+            <strong>Start with a short press check</strong>
+            <span>{suggestedStarter ? suggestedStarter.title : 'Make good prompts'}</span>
+            <small>Open the starter lesson, render it once, then Home becomes one-click listening.</small>
+          </div>
+          <button type="button" class="home-quick-btn" onclick={() => suggestedStarter && go(`#home/lesson/${encodeURIComponent(suggestedStarter.id)}`)} disabled={!suggestedStarter}>
+            Open starter
+          </button>
+        </div>
+      {/if}
+    </section>
 
     <section class="home-band">
       <button type="button" class="home-band-head" onclick={() => openLibrary()}>
