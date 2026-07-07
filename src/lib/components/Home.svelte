@@ -54,6 +54,13 @@
     return visibleDomains.find(domain => domain.id === domainId) || null;
   }
 
+  function lessonFilingLabel(lesson) {
+    const lessonTopic = topicForLesson(lesson);
+    if (lessonTopic) return lessonTopic.name;
+    const lessonDomain = domainForLesson(lesson);
+    return lessonDomain ? `${lessonDomain.name} · Loose` : 'Loose Leaf';
+  }
+
   function openLibrary(segment = null) {
     if (segment) localStorage.setItem('platen_library_segment', segment);
     go('#library');
@@ -122,7 +129,7 @@
               <button type="button" class="home-lesson-open" onclick={() => go(`#home/lesson/${encodeURIComponent(lesson.id)}`)}>
                 <span class="home-lesson-title">{lesson.title || 'Untitled'}</span>
                 <span class="home-lesson-meta">
-                  {lessonTopic ? `${lessonTopic.name} · ` : 'Loose Leaf · '}{formatTime(lesson.durationSeconds || 0)}
+                  {lessonFilingLabel(lesson)} · {formatTime(lesson.durationSeconds || 0)}
                   {lesson.lastPlayedAt ? ` · ${relativeDate(lesson.lastPlayedAt)}` : ''}
                 </span>
               </button>

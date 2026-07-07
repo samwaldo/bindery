@@ -1,6 +1,6 @@
 # Data Schema
 
-This document describes the app's local data contracts as of TP-16.5.4.
+This document describes the app's local data contracts as of TP-16.6.
 
 ## Storage Authorities
 
@@ -74,7 +74,7 @@ Current fields:
 - `text`: string. This is the current source text field. Do not use old `sourceText` in new code.
 - `status`: `draft` or `published`
 - `topicId`: string or null
-- `domainId`: string or null. Topic lessons mirror their topic's domain; unfiled lessons remain null.
+- `domainId`: string or null. Topic lessons mirror their topic's domain; loose lessons may be null for global Loose Leaf or set when filed directly under a domain.
 - `sourceThreadId`: string or null. Present for TP-16 source conversations; null in TP-15.
 - `syllabusSlotId`: string or null. Links a generated lesson script back to its syllabus slot.
 - `draftModel`: Claude model id used to write the lesson, or null
@@ -158,7 +158,7 @@ Exports are backup zips:
 - `manifest.items[].audioFile` points to the audio path.
 - Newer exports use readable audio filenames plus a short id for uniqueness.
 - Imports must continue to support older UUID-only filenames.
-- Current import intentionally lands lessons in Unfiled and does not restore topic structure.
+- Current import intentionally lands lessons in Loose Leaf and does not restore topic structure.
 
 ## Migration Notes
 
@@ -178,5 +178,6 @@ Exports are backup zips:
 - TP-16.5.1 renames the visible one-off destination to Loose Leaf but keeps lessons with no topic stored as `topicId: null`. IndexedDB remains v3.
 - TP-16.5.3 adds Home entry-flow and Lesson continuation UI only. IndexedDB remains v3.
 - TP-16.5.4 uses the existing lesson `domainId` field for domain-filed loose lessons (`topicId: null`) and adds install icons/manifest. IndexedDB remains v3.
+- TP-16.6 clarifies the UI and seeded copy around domain-filed loose lessons. IndexedDB remains v3.
 - TP-15.4 adds an optional `plate` field to domains and back-fills missing values at runtime. No index or DB-version bump is required.
 - Future cloud/sync work may require soft-delete policy and stronger migration tooling.

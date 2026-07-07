@@ -104,16 +104,23 @@
     }
     return [...d].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   });
-  function domainName(id) { return domains.find(d => d.id === id)?.name || 'Domain'; }
-  function domainPlate(id) { return normalizeDomainPlate(domains.find(d => d.id === id)?.plate); }
+  function domainForId(id) { return domains.find(d => d.id === id) || null; }
+  function domainName(id) { return domainForId(id)?.name || 'Domain'; }
+  function domainPlate(id) { return normalizeDomainPlate(domainForId(id)?.plate); }
   function topicForLesson(item) { return item.topicId ? topics.find(topic => topic.id === item.topicId) || null : null; }
+  function domainForLesson(item) {
+    const topic = topicForLesson(item);
+    return topic ? domainForId(topic.domainId) : (item.domainId ? domainForId(item.domainId) : null);
+  }
   function filingLabel(item) {
     const topic = topicForLesson(item);
-    return topic ? `${domainName(topic.domainId)} / ${topic.name}` : 'Loose Leaf';
+    const lessonDomain = domainForLesson(item);
+    if (topic) return `${lessonDomain?.name || 'Domain'} / ${topic.name}`;
+    return lessonDomain ? `${lessonDomain.name} / Loose` : 'Loose Leaf';
   }
   function filingPlate(item) {
-    const topic = topicForLesson(item);
-    return topic ? domainPlate(topic.domainId) : 'yellow';
+    const lessonDomain = domainForLesson(item);
+    return lessonDomain ? normalizeDomainPlate(lessonDomain.plate) : 'yellow';
   }
 
   // Library owns the yellow plate; individual topic/domain rows keep their own plates.

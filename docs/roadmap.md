@@ -17,7 +17,7 @@ The design direction stays tactile, durable, and intentional: permanence over di
 
 ## Current State
 
-TP-16.5.4 Domain Browsing + Install Polish is the current build: Library has a real Domains lane, Home separates Browse Domains from Browse Topics, loose lessons can be filed under domains without forcing a topic, and the app has install-ready Bindery icons.
+TP-16.6 Flow Consolidation is the current build: Library has a real Domains lane, Home separates Browse Domains from Browse Topics, loose lessons can be filed under domains without forcing a topic, and the app now labels those domain-filed loose lessons consistently across Home, Library, and Lesson detail.
 
 Shipped foundations:
 
@@ -64,7 +64,7 @@ Status: shipped through TP-15.4.
 - Topic view shows the sequence and its progress clearly.
 - Build a reviewable lesson script directly from a syllabus slot.
 - Render audio deliberately from Lesson detail; Studio is not part of the core path.
-- Library All rows show a compact, plate-colored `DOMAIN / TOPIC` filing slug in their metadata; Unfiled remains explicit.
+- Library All rows show a compact, plate-colored `DOMAIN / TOPIC` filing slug in their metadata; Loose Leaf remains explicit.
 
 ### TP-16.4 - Generation Quality + Research
 
@@ -113,6 +113,13 @@ Status: shipped through TP-15.4.
 - Rework Lesson Move to destinations around Loose Leaf, Domains, and Specific Topics.
 - Keep Studio's New Session action aligned on mobile and normalize pinned voice-chip color.
 - Add Bindery favicon, Apple touch icon, and web app manifest assets.
+
+### TP-16.6 - Flow Consolidation
+
+- Clarify domain-filed loose lessons across Home, Library All, and Lesson detail.
+- Route the Lesson back button for domain-filed loose lessons to that Domain view instead of generic Library.
+- Refresh seeded example language from the old Unfiled wording to Loose Leaf / Domain filing.
+- Keep the pass additive and polish-only: no DB bump, no persisted key changes.
 
 Deferred beyond this sequence:
 
