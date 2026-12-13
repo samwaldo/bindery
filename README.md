@@ -1,14 +1,17 @@
 # Bindery
 
-Bindery is the Svelte + Vite foundation for Platen, a local-first tool for turning text into listenable lessons. The current visible app carries the Platen TP-13.2 marker while the repo prepares for the Bindery learning-engine UI.
+Bindery turns text into listenable lessons. You organise what you want to learn into domains and topics, draft lesson text with Claude, render it to audio with OpenAI text-to-speech, and listen back in a player that shows the source text alongside.
 
-## What It Does
+It is local-first: lessons, topics, voice profiles, settings and cost logs live in the browser (IndexedDB and localStorage). There is no server. API calls go straight from the browser using your own keys, which are stored only on your device.
 
-- Draft lesson text with Claude when an Anthropic API key is configured.
-- Generate MP3 audio with OpenAI text-to-speech using the user's own API key.
-- Store lessons, topics, voice profiles, settings, and cost logs locally in the browser.
-- Play generated audio through a universal player with fullscreen source text.
-- Export and import a backup zip containing a manifest plus MP3 audio files.
+## What it does
+
+- Domains and topics to organise lessons, with a home dashboard of recent topics and work in progress.
+- A chat panel for exploring a subject, with the option to promote a conversation into a lesson.
+- Lesson drafting with Claude when an Anthropic API key is configured.
+- MP3 audio from OpenAI text-to-speech, with saved voice profiles and per-request cost tracking.
+- A universal player with fullscreen source text.
+- Backup export and import as a zip containing a manifest plus the MP3 files.
 
 ## Development
 
@@ -24,11 +27,13 @@ npm run build
 npm test
 ```
 
-The test harness exercises the DOM-free data, API, engine, key, and cost modules against `fake-indexeddb`. Browser-only flows such as real audio playback, wake lock behavior, and live network calls still need manual testing.
+The test harness exercises the DOM-free data, API, engine, key and cost modules against `fake-indexeddb`. Browser-only flows such as audio playback, wake lock and live network calls need manual testing; see `docs/testing/`.
 
-## Project Notes
+## Stack
 
-- IndexedDB database name is `platen`; localStorage keys intentionally keep the `platen_*` prefix for compatibility.
-- The current migration goal is behavior parity with TP-13.1, with small hardening fixes only.
-- The broader roadmap moves the product toward Domains, Topics, Threads, and conversation-to-lesson workflows.
-- Shared project documentation lives in [`docs/`](docs/README.md).
+Svelte 5 and Vite, with JSZip for backups. No backend.
+
+## Notes
+
+- Bindery grew out of an earlier single-file prototype called Platen. The IndexedDB database is still named `platen` and localStorage keys keep the `platen_*` prefix so existing data carries over.
+- Design notes, the data schema and the build log are in [`docs/`](docs/README.md).
