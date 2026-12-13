@@ -152,7 +152,7 @@
       const content = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(content);
-      a.download = `platen-library-${new Date().toISOString().slice(0, 10)}.zip`;
+      a.download = `bindery-library-${new Date().toISOString().slice(0, 10)}.zip`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       showToast(`Exported ${items.length} item${items.length !== 1 ? 's' : ''}`);
     } catch (e) {
@@ -168,7 +168,7 @@
     try {
       const zip = await JSZip.loadAsync(file);
       const manifestFile = zip.file('manifest.json');
-      if (!manifestFile) throw new Error('Not a valid Platen export (no manifest.json)');
+      if (!manifestFile) throw new Error('Not a valid Bindery export (no manifest.json)');
       const manifest = JSON.parse(await manifestFile.async('text'));
       const existing = await dbGetAllItems();
       const existingKeys = new Set(existing.map(i => `${i.title}|${i.createdAt}`));
@@ -372,8 +372,7 @@
 <div class="settings-section">
   <div class="settings-section-title">About</div>
   <div class="settings-info">
-    Bindery TP-16.6 · Test Press 16.6<br>
-    A focused tool for turning text into audio.<br>
-    Built by Platen Magnetics.
+    Bindery<br>
+    A focused tool for turning text into audio.
   </div>
 </div>

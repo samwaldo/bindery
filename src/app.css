@@ -237,7 +237,7 @@
     width: 14px; height: 14px; border: 2px solid #3a2f10;
     border-top-color: #d97706; border-radius: 50%; animation: spin 0.8s linear infinite;
   }
-  /* TP-12 Item 4: Save to destination row */
+  /* Save to destination row */
   .save-to-row {
     display: flex; align-items: center; gap: 10px; margin-bottom: 2px;
   }
@@ -249,7 +249,7 @@
   .save-to-row select:hover { border-color: #3a352c; }
   .save-to-row label.cap { flex-shrink: 0; }
 
-  /* TP-13 Item 6: Draft with AI */
+  /* Draft with AI */
   .draft-ai-link {
     background: none; border: none; cursor: pointer; padding: 0;
     color: #d97706; font-family: 'DM Mono', monospace; font-size: 11px;
@@ -297,7 +297,7 @@
   }
   .draft-ai-cancel:hover { color: #d4ccbc; }
 
-  /* TP-11 Item 3: primary + secondary button row */
+  /* primary + secondary button row */
   .gen-btn-row {
     display: flex; gap: 8px;
   }
@@ -348,7 +348,7 @@
 
   .library-list { display: flex; flex-direction: column; gap: 8px; }
 
-  /* TP-12 Item 2: segment chips */
+  /* segment chips */
   .library-segments {
     display: flex; gap: 6px; margin-top: 12px; margin-bottom: 4px;
   }
@@ -361,7 +361,7 @@
   .lib-seg:hover { border-color: #3a2f1a; color: #d4ccbc; }
   .lib-seg.active { color: #d97706; border-color: #3a2f10; background: #1a1608; }
 
-  /* TP-12 Item 3: topic-view header */
+  /* topic-view header */
   .topic-view-header {
     display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
     min-height: 36px;
@@ -377,7 +377,7 @@
     font-family: 'Lora', serif; font-size: 14px; font-weight: 600; color: #e8e0d0;
     flex: 1; min-width: 0;
   }
-  /* TP-13 Item 7b: delete-topic button */
+  /* delete-topic button */
   .topic-delete-btn {
     width: 34px; height: 34px; flex-shrink: 0; border-radius: 7px;
     background: #131210; border: 1px solid #2a2720; color: #8a8378;
@@ -386,7 +386,7 @@
   }
   .topic-delete-btn:hover { border-color: #c0563a; color: #d98c6a; background: #1a100c; }
 
-  /* TP-12 Item 2: topic cards */
+  /* topic cards */
   .topic-card {
     background: #0f0e0c; border: 1px solid #252320; border-radius: 8px;
     padding: 14px 16px; cursor: pointer; transition: all 0.15s;
@@ -423,13 +423,13 @@
   }
   .topics-empty .cta:hover { background: #221a0a; }
 
-  /* TP-12 Item 3: position number column on topic-view rows */
+  /* position number column on topic-view rows */
   .lib-row-position {
     flex-shrink: 0; width: 18px; text-align: right;
     font-family: 'DM Mono', monospace; font-size: 11px; color: #6a6358;
   }
 
-  /* TP-12 Item 7: draft "Generate audio" button (sits in the play slot) */
+  /* draft "Generate audio" button (sits in the play slot) */
   .lib-row-render {
     width: 36px; height: 36px; border-radius: 50%;
     background: #1a1608; border: 1px solid #3a2f10;
@@ -443,7 +443,7 @@
     background: #1a1608; border-radius: 4px; padding: 1px 5px;
   }
 
-  /* TP-12 Item 7: render panel inside an expanded draft row */
+  /* render panel inside an expanded draft row */
   .render-panel {
     border-top: 1px solid #252320; padding: 14px;
     display: flex; flex-direction: column; gap: 10px;
@@ -474,7 +474,7 @@
   .render-cancel:hover { color: #d4ccbc; }
   .render-panel-err { color: #d98c6a; font-size: 12px; }
 
-  /* TP-12 Item 5: move picker list */
+  /* move picker list */
   .move-picker-list {
     display: flex; flex-direction: column; gap: 6px; margin: 6px 0 14px;
     max-height: 320px; overflow-y: auto;
@@ -530,7 +530,7 @@
     display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
   }
   .lib-row-meta .sep { color: #4a4540; }
-  /* TP-11 Item 2: played-before indicator dot */
+  /* played-before indicator dot */
   .played-indicator {
     width: 6px; height: 6px; border-radius: 50%;
     background: transparent; border: 1px solid #5a5550;
@@ -1186,7 +1186,7 @@
     color: #c0a080; text-transform: uppercase; font-weight: 500;
   }
 
-  /* === TP-15 Phase 1: Bindery "Defaced Grid" skin foundation === */
+  /* === Bindery "Defaced Grid" skin foundation === */
   :root {
     --bg: #f4f4f0;
     --bg-mat: #ecebe4;
@@ -2118,7 +2118,7 @@
     font-weight: 700;
   }
 
-  /* === TP-15 Phase 3: content surfaces (Domain · Topic · Lesson · Library) === */
+  /* === content surfaces (Domain · Topic · Lesson · Library) === */
 
   /* Zone rebind utilities — set --zone for a surface subtree (cool→hot by depth). */
   .zone-cyan { --zone: var(--cyan); --zone-soft: rgba(20, 151, 179, 0.14); }
@@ -2466,7 +2466,7 @@
   }
   .lesson-row-open:hover { color: var(--ink); }
 
-  /* shared played-indicator (override the dark TP-14 colors) */
+  /* shared played-indicator (override the older dark colours) */
   .played-indicator {
     width: 7px; height: 7px; border-radius: 999px;
     background: transparent; border: 2px solid var(--slate-2);
@@ -2917,7 +2917,7 @@
     }
   }
 
-  /* === TP-15.4: Plate Ownership + Bespoke Controls === */
+  /* === Plate Ownership + Bespoke Controls === */
   :root {
     --zone-wash: rgba(217, 67, 28, 0.07);
     --zone-contrast: #fffdf4;
@@ -3257,7 +3257,7 @@
     }
   }
 
-  /* === TP-16.1: persistent chat foundation === */
+  /* === persistent chat foundation === */
   .home-hero-actions {
     display: flex;
     align-items: center;
@@ -3539,7 +3539,7 @@
     padding: 0 18px;
   }
 
-  /* === TP-16.1 press-sheet polish === */
+  /* === press-sheet polish === */
   .press-sheet {
     position: relative;
     isolation: isolate;
@@ -3670,7 +3670,7 @@
     }
   }
 
-  /* === TP-16.3: curriculum core === */
+  /* === curriculum core === */
   .curriculum-modal {
     max-height: 90vh;
     max-width: 760px;
@@ -4234,7 +4234,7 @@
     white-space: nowrap;
   }
 
-  /* === TP-16.5: working Home dashboard === */
+  /* === working Home dashboard === */
   .home-dashboard {
     display: flex;
     flex-direction: column;
@@ -4465,7 +4465,7 @@
     color: var(--ink);
   }
 
-  /* === TP-16.5.3: cleaner entry + follow-on flows === */
+  /* === cleaner entry + follow-on flows === */
   .studio-header.press-sheet::before,
   .studio-header.press-sheet::after,
   .home-hero.press-sheet::before,

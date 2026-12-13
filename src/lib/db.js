@@ -124,15 +124,15 @@ export function makeDefaultDomain(fields = {}) {
 export const EXAMPLE_TOPIC_ID = 'example_topic_getting_started';
 const EXAMPLE_TOPIC_DATA = {
   id: EXAMPLE_TOPIC_ID,
-  name: 'Getting Started with Platen',
+  name: 'Getting Started with Bindery',
   domainId: DEFAULT_DOMAIN_ID,
 };
 const EXAMPLE_TOPIC_LESSONS = [
   {
     id: 'example_lesson_welcome',
     position: 1,
-    title: 'Welcome to Platen',
-    text: `Welcome to Platen — a quiet little workshop for turning text into things you can listen to. The idea is simple: there's a lot you'd like to absorb, but reading takes your eyes and your attention. Audio doesn't. So Platen lets you stockpile spoken versions of whatever you're curious about, then listen on a walk, a commute, or while the dishes pile up.\n\nThere are two ways to work here. The Studio is for one-off generations — paste some text, pick a voice, and out comes an MP3. Topics are for something more structured: a set of lessons, kept in order, that build into a little course. You're reading the first lesson of an example Topic right now. Tap around, and when you're ready, generate the audio to hear how a voice brings it to life.`,
+    title: 'Welcome to Bindery',
+    text: `Welcome to Bindery — a quiet little workshop for turning text into things you can listen to. The idea is simple: there's a lot you'd like to absorb, but reading takes your eyes and your attention. Audio doesn't. So Bindery lets you stockpile spoken versions of whatever you're curious about, then listen on a walk, a commute, or while the dishes pile up.\n\nThere are two ways to work here. The Studio is for one-off generations — paste some text, pick a voice, and out comes an MP3. Topics are for something more structured: a set of lessons, kept in order, that build into a little course. You're reading the first lesson of an example Topic right now. Tap around, and when you're ready, generate the audio to hear how a voice brings it to life.`,
   },
   {
     id: 'example_lesson_topics',
@@ -144,19 +144,19 @@ const EXAMPLE_TOPIC_LESSONS = [
     id: 'example_lesson_voices',
     position: 3,
     title: 'Voices and audio',
-    text: `Platen can speak in a range of voices, and the Voices tab is where you get to know them. Each one has its own character — some warm and conversational, some crisp and direct. Have a listen to a few previews and find the ones you like.\n\nFor anything you reach for often, you can save a voice profile: a named combination of voice, model, speed, and optional instructions, like "calm podcast narrator at a slightly slower pace." Pin your favorites and they'll be one tap away in the Studio. When you're ready to actually hear a lesson, tap Generate audio — that's the moment Platen calls the OpenAI text-to-speech service using your own API key, which you set up in Settings. Until then, a lesson is just text, waiting for a voice.`,
+    text: `Bindery can speak in a range of voices, and the Voices tab is where you get to know them. Each one has its own character — some warm and conversational, some crisp and direct. Have a listen to a few previews and find the ones you like.\n\nFor anything you reach for often, you can save a voice profile: a named combination of voice, model, speed, and optional instructions, like "calm podcast narrator at a slightly slower pace." Pin your favorites and they'll be one tap away in the Studio. When you're ready to actually hear a lesson, tap Generate audio — that's the moment Bindery calls the OpenAI text-to-speech service using your own API key, which you set up in Settings. Until then, a lesson is just text, waiting for a voice.`,
   },
 ];
 const EXAMPLE_INBOX_DATA = [
   {
     id: 'example_lesson_streaming',
     title: 'About Stream + Generate',
-    text: `When you generate audio, you'll notice two buttons, and they suit different moments. Plain Generate does the whole thing first and hands you a finished file. For shorter pieces that's quick and tidy, and you get a complete MP3 the moment it's done.\n\nStream + Generate is for longer text and impatient ears. Instead of waiting for the entire file, Platen renders a small first piece and starts playing it within roughly twelve seconds, then quietly builds the rest in the background while you're already listening. The trade-off is small: scrubbing far ahead while it's still working is limited, since the later parts don't exist yet. But for a long article you want to start now, it turns a three-minute wait into a few seconds. When the whole thing finishes, it's saved to your library like any other generation.`,
+    text: `When you generate audio, you'll notice two buttons, and they suit different moments. Plain Generate does the whole thing first and hands you a finished file. For shorter pieces that's quick and tidy, and you get a complete MP3 the moment it's done.\n\nStream + Generate is for longer text and impatient ears. Instead of waiting for the entire file, Bindery renders a small first piece and starts playing it within roughly twelve seconds, then quietly builds the rest in the background while you're already listening. The trade-off is small: scrubbing far ahead while it's still working is limited, since the later parts don't exist yet. But for a long article you want to start now, it turns a three-minute wait into a few seconds. When the whole thing finishes, it's saved to your library like any other generation.`,
   },
   {
     id: 'example_lesson_prompts',
     title: 'Tips for good prompts',
-    text: `A little care with your text goes a long way toward good audio. First, give it clean structure: short paragraphs and clear sentences read more naturally than dense walls of text, and a stray bit of formatting or a long URL can trip up the rhythm, so tidy those out before you generate. Spelling out the occasional abbreviation helps too.\n\nLength matters less than you'd think — Platen handles long pieces by splitting them automatically — but it's worth trimming anything you don't actually want narrated. Finally, lean on voice instructions when the mood calls for it. A note like "read slowly and warmly, as if explaining to a friend" or "brisk and matter-of-fact" steers the delivery more than picking a different voice does. Experiment a little; you'll quickly find combinations that feel right for the kind of thing you're making.`,
+    text: `A little care with your text goes a long way toward good audio. First, give it clean structure: short paragraphs and clear sentences read more naturally than dense walls of text, and a stray bit of formatting or a long URL can trip up the rhythm, so tidy those out before you generate. Spelling out the occasional abbreviation helps too.\n\nLength matters less than you'd think — Bindery handles long pieces by splitting them automatically — but it's worth trimming anything you don't actually want narrated. Finally, lean on voice instructions when the mood calls for it. A note like "read slowly and warmly, as if explaining to a friend" or "brisk and matter-of-fact" steers the delivery more than picking a different voice does. Experiment a little; you'll quickly find combinations that feel right for the kind of thing you're making.`,
   },
 ];
 

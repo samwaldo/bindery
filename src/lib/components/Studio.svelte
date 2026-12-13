@@ -32,7 +32,7 @@
   // --- title / filename ---
   let autoTitle = $state(autoTitleSetting.defaultOn);
   let autoTitleUserOverride = $state(false);
-  let togglePlaten = $state(false);
+  let toggleBinderyPrefix = $state(false);
   let toggleDate = $state(false);
   let genTitleWorking = $state(false);
 
@@ -52,7 +52,7 @@
   function buildFilename(title, dateOverride) {
     const cleanTitle = sanitizeForFilesystem(title) || 'untitled';
     const parts = [];
-    if (togglePlaten) parts.push('platen');
+    if (toggleBinderyPrefix) parts.push('bindery');
     parts.push(cleanTitle);
     if (toggleDate) parts.push(dateOverride || new Date().toISOString().slice(0, 10));
     return parts.join('_') + '.mp3';
@@ -492,7 +492,7 @@
     </div>
     <div class="filename-preview" id="filenamePreview">{filenameBase}<span class="ext">.mp3</span></div>
     <div class="filename-toggles">
-      <label><input type="checkbox" id="togglePlaten" bind:checked={togglePlaten} /> Platen prefix</label>
+      <label><input type="checkbox" id="toggleBinderyPrefix" bind:checked={toggleBinderyPrefix} /> Bindery prefix</label>
       <label><input type="checkbox" id="toggleDate" bind:checked={toggleDate} /> Date suffix</label>
     </div>
   </div>

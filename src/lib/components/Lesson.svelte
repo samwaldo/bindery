@@ -431,7 +431,7 @@
   {/if}
 
   <div class="source-slot hatch" class:active={item.sourceThreadId}>
-    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">{item.sourceThreadId ? 'Linked' : 'TP-16.2'}</span></div>
+    <div class="source-slot-head"><span class="cap">Source conversation</span><span class="source-slot-tag">{item.sourceThreadId ? 'Linked' : 'Not linked'}</span></div>
     <div class="source-slot-body">
       {#if item.sourceThreadId}
         <span>{sourceThread ? (sourceThread.name || 'Conversation') : 'Conversation'}</span>

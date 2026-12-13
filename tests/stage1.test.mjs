@@ -344,7 +344,7 @@ lessons = await getAll('lessons');
 const exBefore = lessons.filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID);
 check('engine setup: 3 example lessons unsummarized', exBefore.length===3 && exBefore.every(l=>!l.generatedSummary));
 const cTopic = await engine.composeContext({ operation:'lesson', topicId:db.EXAMPLE_TOPIC_ID, userPrompt:'next', contextMode:'universal' });
-check('engine topic: topic line', /part of the topic "Getting Started with Platen"/.test(cTopic.system));
+check('engine topic: topic line', /part of the topic "Getting Started with Bindery"/.test(cTopic.system));
 check('engine topic: prior summaries included', /already heard these earlier lessons/.test(cTopic.system));
 check('engine topic: 3 Haiku summary calls', anthCalls.filter(c=>c.body.model===C.CLAUDE_MODELS.haiku).length===3);
 const exAfter = (await getAll('lessons')).filter(l=>l.topicId===db.EXAMPLE_TOPIC_ID && l.generatedSummary);
